@@ -1,0 +1,2 @@
+[backend]
+sangel-vps ansible_host=SERVER_IP ansible_user=root

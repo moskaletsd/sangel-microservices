@@ -1,0 +1,55 @@
+---
+- name: Prepare the operating system
+  ansible.builtin.import_playbook: provision.yml
+
+- name: Ensure the Sangel API is running through nginx
+  hosts: backend
+  become: true
+  gather_facts: false
+  vars:
+    sangel_checkout: /root/sangel-microservices
+    sangel_health_url: http://127.0.0.1/health
+  tasks:
+    - name: Probe the API through nginx
+      ansible.builtin.uri:
+        url: "{{ sangel_health_url }}"
+        use_proxy: false
+        timeout: 10
+      register: sangel_health
+      check_mode: false
+      failed_when: false
+
+    - name: Start the application if its public entry point is not ready
+      when:
+        - not ansible_check_mode
+        - >-
+          sangel_health.status | default(-1) != 200 or
+          (sangel_health.json | default({})).get('service') != 'api-gateway' or
+          (sangel_health.json | default({})).get('status') != 'ok'
+      block:
+        - name: Obtain the application checkout if it is missing
+          ansible.builtin.git:
+            repo: https://github.com/moskaletsd/sangel-microservices.git
+            dest: "{{ sangel_checkout }}"
+            version: main
+            update: false
+
+        - name: Build and start the application with Docker Compose
+          ansible.builtin.command:
+            argv:
+              - ./scripts/deploy.sh
+            chdir: "{{ sangel_checkout }}"
+          environment:
+            COMPOSE_PARALLEL_LIMIT: '1'
+          changed_when: true
+
+        - name: Verify that the API responds through nginx
+          ansible.builtin.uri:
+            url: "{{ sangel_health_url }}"
+            use_proxy: false
+            timeout: 10
+          register: sangel_health
+          failed_when: >-
+            sangel_health.status | default(-1) != 200 or
+            (sangel_health.json | default({})).get('service') != 'api-gateway' or
+            (sangel_health.json | default({})).get('status') != 'ok'
