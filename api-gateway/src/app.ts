@@ -9,7 +9,13 @@ import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 
 export const app = express();
 
-app.use(helmet());
+if (settings.behindNginx) {
+  app.set('trust proxy', 1);
+}
+
+app.use(helmet({
+  contentSecurityPolicy: { directives: { upgradeInsecureRequests: null } },
+}));
 app.use(cors());
 app.use(loggerMiddleware);
 

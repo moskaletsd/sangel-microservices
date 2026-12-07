@@ -1,5 +1,61 @@
 # Sangel Microservices
 
+## Развёртывание на VPS
+
+Скрипты рассчитаны на новый VPS с **Ubuntu 24.04 LTS** и доступом по SSH с `sudo`. В настройках firewall провайдера и в локальном firewall, если он включён, разрешите входящий TCP на порт **22** для SSH и **80** для nginx. Для HTTPS понадобится также **443**.
+
+### Первый запуск
+
+После загрузки этих изменений в GitHub выполните на VPS следующие команды. Если на сервере ещё нет Git, установите его командой `sudo apt-get update && sudo apt-get install -y git`.
+
+```bash
+git clone https://github.com/moskaletsd/sangel-microservices.git
+cd sangel-microservices
+sudo ./scripts/setup-server.sh
+sudo ./scripts/deploy.sh
+```
+
+`setup-server.sh` устанавливает Docker Engine, Docker Compose и nginx и включает их автозапуск. `deploy.sh` создаёт пароли PostgreSQL, RabbitMQ и ключи JWT, собирает контейнеры, ждёт прохождения проверок готовности и включает сайт nginx.
+
+nginx проксирует запросы к API Gateway на `127.0.0.1:3000`. Микросервисы, базы и RabbitMQ доступны внутри сети Compose. Из браузера откройте `http://SERVER_IP/` для Swagger UI. С другого компьютера можно проверить доступность сервера и маршрута из API Gateway в микросервис.
+
+```bash
+curl -fsS http://SERVER_IP/health
+curl -fsS http://SERVER_IP/api/v1/categories
+```
+
+### HTTPS с доменом
+
+Для входа и передачи токенов используйте HTTPS. Направьте DNS-запись `A` домена на публичный IPv4 сервера. Если добавляете `AAAA`, укажите доступный публичный IPv6 сервера. Откройте TCP-порт **443** и оставьте **80** доступным для проверки домена и перенаправления на HTTPS.
+
+Выполните `sudoedit /etc/nginx/sites-available/sangel` и замените `server_name _;` на `server_name api.example.com;` со своим доменом. Затем выпустите сертификат Let's Encrypt через Certbot.
+
+```bash
+sudo nginx -t && sudo systemctl reload nginx
+sudo apt-get install -y certbot python3-certbot-nginx
+sudo certbot --nginx --redirect -d api.example.com
+curl -fsS https://api.example.com/health
+```
+
+### Обновление и диагностика
+
+В каталоге репозитория на VPS выполните следующие команды.
+
+```bash
+git pull --ff-only
+sudo ./scripts/deploy.sh
+```
+
+При повторном запуске используются прежние секреты из `/etc/sangel/production.env`, именованные тома Compose и установленная конфигурация nginx, включая правки Certbot. Храните резервную копию файла секретов вместе с резервными копиями баз. TypeORM синхронизирует схему при запуске, поэтому перед обновлениями с изменениями схемы делайте резервные копии баз.
+
+```bash
+sudo ./scripts/compose-prod.sh ps
+sudo ./scripts/compose-prod.sh logs --tail=100
+sudo journalctl -u nginx -n 50
+```
+
+## Локальный запуск
+
 Запустите Docker и выполните из каталога проекта.
 
 ```bash

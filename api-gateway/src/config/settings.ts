@@ -5,6 +5,7 @@ dotenv.config();
 export const settings = {
   port: parseInt(process.env.PORT || '3000', 10),
   isDev: process.env.NODE_ENV === 'development',
+  behindNginx: process.env.BEHIND_NGINX === 'true',
 
   services: {
     user: process.env.USER_SERVICE_URL || 'http://localhost:8001',

@@ -1,0 +1,43 @@
+services:
+  user-db:
+    environment:
+      POSTGRES_PASSWORD: ${SANGEL_USER_DB_PASSWORD:?Set SANGEL_USER_DB_PASSWORD}
+
+  company-db:
+    environment:
+      POSTGRES_PASSWORD: ${SANGEL_COMPANY_DB_PASSWORD:?Set SANGEL_COMPANY_DB_PASSWORD}
+
+  order-db:
+    environment:
+      POSTGRES_PASSWORD: ${SANGEL_ORDER_DB_PASSWORD:?Set SANGEL_ORDER_DB_PASSWORD}
+
+  rabbitmq:
+    environment:
+      RABBITMQ_DEFAULT_USER: sangel
+      RABBITMQ_DEFAULT_PASS: ${SANGEL_RABBITMQ_PASSWORD:?Set SANGEL_RABBITMQ_PASSWORD}
+    ports: !reset []
+
+  user-service:
+    environment:
+      DB_PASSWORD: ${SANGEL_USER_DB_PASSWORD:?Set SANGEL_USER_DB_PASSWORD}
+      JWT_ACCESS_SECRET: ${SANGEL_JWT_ACCESS_SECRET:?Set SANGEL_JWT_ACCESS_SECRET}
+      JWT_REFRESH_SECRET: ${SANGEL_JWT_REFRESH_SECRET:?Set SANGEL_JWT_REFRESH_SECRET}
+      RABBITMQ_URL: &amqp_url amqp://sangel:${SANGEL_RABBITMQ_PASSWORD:?Set SANGEL_RABBITMQ_PASSWORD}@rabbitmq:5672
+
+  company-service:
+    environment:
+      DB_PASSWORD: ${SANGEL_COMPANY_DB_PASSWORD:?Set SANGEL_COMPANY_DB_PASSWORD}
+      RABBITMQ_URL: *amqp_url
+
+  order-service:
+    environment:
+      DB_PASSWORD: ${SANGEL_ORDER_DB_PASSWORD:?Set SANGEL_ORDER_DB_PASSWORD}
+      RABBITMQ_URL: *amqp_url
+
+  analytics-service:
+    environment:
+      RABBITMQ_URL: *amqp_url
+
+  api-gateway:
+    environment:
+      BEHIND_NGINX: "true"
