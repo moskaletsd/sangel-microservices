@@ -7,8 +7,8 @@ if (( EUID != 0 )); then
 fi
 
 source /etc/os-release
-if [[ "$ID" != ubuntu || "$VERSION_ID" != 24.04 ]]; then
-  echo "This installer expects Ubuntu 24.04 LTS." >&2
+if [[ "$ID" != ubuntu || ( "$VERSION_ID" != 24.04 && "$VERSION_ID" != 26.04 ) ]]; then
+  echo "This installer expects Ubuntu 24.04 LTS or 26.04 LTS." >&2
   exit 1
 fi
 
@@ -23,7 +23,7 @@ if ! docker compose version >/dev/null 2>&1; then
   cat > /etc/apt/sources.list.d/docker.sources <<EOF
 Types: deb
 URIs: https://download.docker.com/linux/ubuntu
-Suites: noble
+Suites: ${VERSION_CODENAME}
 Components: stable
 Architectures: $(dpkg --print-architecture)
 Signed-By: /etc/apt/keyrings/docker.asc
