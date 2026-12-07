@@ -56,6 +56,46 @@ sudo ./scripts/compose-prod.sh logs --tail=100
 sudo journalctl -u nginx -n 50
 ```
 
+### Автодеплой через GitHub Actions
+
+Workflow `Deploy backend` запускается после `push` в `main`. GitHub Actions подключается к VPS по SSH. Сервер обновляет рабочую копию до `origin/main`, собирает образы и проверяет готовность контейнеров тем же способом, что при обычном развёртывании. Выполните настройку перед первым `push` с файлом workflow.
+
+1. На Mac в каталоге проекта задайте публичный IP VPS и сгенерируйте отдельный SSH-ключ без парольной фразы.
+
+   ```bash
+   VPS_IP=SERVER_IP
+   ssh-keygen -t ed25519 -N '' -C sangel-github-actions -f ~/.ssh/sangel-actions
+   ```
+
+2. Установите команду автодеплоя на VPS и добавьте публичный ключ. Его SSH-сессии могут выполнить только команду `deploy-sangel`. Если проект на сервере хранится в другом каталоге, замените `/root/sangel-microservices` на его фактический путь.
+
+   ```bash
+   scp -p scripts/deploy-from-github.sh "root@$VPS_IP:/usr/local/sbin/sangel-deploy-from-github" &&
+   deploy_pubkey=$(cat ~/.ssh/sangel-actions.pub) &&
+   printf 'restrict,command="/usr/local/sbin/sangel-deploy-from-github /root/sangel-microservices" %s\n' "$deploy_pubkey" | \
+     ssh -T "root@$VPS_IP" \
+     'umask 077 && mkdir -p ~/.ssh && chmod 700 ~/.ssh && cat >> ~/.ssh/authorized_keys && chmod 600 ~/.ssh/authorized_keys'
+   ```
+
+3. Получите публичный ключ VPS через своё обычное SSH-подключение. Используйте всю строку, которую напечатает `printf`.
+
+   ```bash
+   host_key=$(ssh "root@$VPS_IP" 'cut -d " " -f 1,2 /etc/ssh/ssh_host_ed25519_key.pub') &&
+   printf '%s %s\n' "$VPS_IP" "$host_key"
+   ```
+
+4. В GitHub откройте **Settings → Secrets and variables → Actions**. Заполните настройки репозитория.
+
+   | Вкладка | Имя | Значение |
+   | --- | --- | --- |
+   | Variables | `DEPLOY_HOST` | Публичный IPv4 VPS |
+   | Variables | `DEPLOY_KNOWN_HOSTS` | Строка из команды выше, начиная с IPv4 |
+   | Secrets | `DEPLOY_SSH_KEY` | Полное содержимое приватного ключа `~/.ssh/sangel-actions` с первой и последней строками |
+
+   На Mac приватный ключ можно скопировать в буфер командой `pbcopy < ~/.ssh/sangel-actions`. Убедитесь, что файрвол VPS разрешает SSH-подключение с GitHub Actions. [Инструкция GitHub по секретам](https://docs.github.com/en/actions/how-tos/write-workflows/choose-what-workflows-do/use-secrets)
+
+5. Отправьте изменения в `main` и откройте **Actions → Deploy backend**. После успешного прогона в журнале будет строка `Deployed commit` с хешем, а на `http://SERVER_IP/health` API Gateway вернёт статус `ok`. Повторить запуск с текущей `main` можно через **Run workflow**.
+
 ## Локальный запуск
 
 Запустите Docker и выполните из каталога проекта.
