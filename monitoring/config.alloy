@@ -1,0 +1,66 @@
+logging {
+  level = "warn"
+}
+
+prometheus.exporter.unix "vps" {
+  rootfs_path = "/host/root"
+  procfs_path = "/host/proc"
+  sysfs_path  = "/host/sys"
+
+  set_collectors = ["cpu", "filesystem", "meminfo", "netdev"]
+}
+
+prometheus.scrape "vps" {
+  targets         = prometheus.exporter.unix.vps.targets
+  forward_to      = [prometheus.relabel.vps.receiver]
+  scrape_interval = "30s"
+}
+
+prometheus.relabel "vps" {
+  forward_to = [prometheus.remote_write.local.receiver]
+
+  rule {
+    target_label = "job"
+    replacement  = "vps"
+  }
+}
+
+prometheus.remote_write "local" {
+  endpoint {
+    url = "http://127.0.0.1:19090/api/v1/write"
+  }
+}
+
+discovery.docker "containers" {
+  host             = "unix:///var/run/docker.sock"
+  refresh_interval = "15s"
+}
+
+discovery.relabel "docker_labels" {
+  targets = []
+
+  rule {
+    source_labels = ["__meta_docker_container_name"]
+    regex         = "/(.+)"
+    target_label  = "container"
+  }
+
+  rule {
+    source_labels = ["__meta_docker_container_label_com_docker_compose_project"]
+    target_label  = "project"
+  }
+}
+
+loki.source.docker "containers" {
+  host          = "unix:///var/run/docker.sock"
+  targets       = discovery.docker.containers.targets
+  labels        = { job = "docker" }
+  relabel_rules = discovery.relabel.docker_labels.rules
+  forward_to    = [loki.write.local.receiver]
+}
+
+loki.write "local" {
+  endpoint {
+    url = "http://127.0.0.1:13100/loki/api/v1/push"
+  }
+}

@@ -1,0 +1,33 @@
+global:
+  scrape_interval: 30s
+  evaluation_interval: 30s
+
+scrape_configs:
+  - job_name: sangel-health
+    metrics_path: /probe
+    scrape_timeout: 8s
+    params:
+      module: [http_health]
+    static_configs:
+      - targets: ['http://api-gateway:3000/health']
+        labels:
+          service: api-gateway
+      - targets: ['http://user-service:8001/health']
+        labels:
+          service: user-service
+      - targets: ['http://company-service:8002/health']
+        labels:
+          service: company-service
+      - targets: ['http://order-service:8003/health']
+        labels:
+          service: order-service
+      - targets: ['http://analytics-service:8004/health']
+        labels:
+          service: analytics-service
+    relabel_configs:
+      - source_labels: [__address__]
+        target_label: __param_target
+      - source_labels: [__param_target]
+        target_label: instance
+      - target_label: __address__
+        replacement: blackbox:9115

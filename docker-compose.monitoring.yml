@@ -1,0 +1,119 @@
+name: sangel-monitoring
+
+x-monitoring: &monitoring
+  restart: unless-stopped
+  logging:
+    driver: json-file
+    options:
+      max-size: 10m
+      max-file: '2'
+
+services:
+  grafana:
+    <<: *monitoring
+    image: grafana/grafana:13.3.2
+    mem_limit: 384m
+    environment:
+      GF_SECURITY_ADMIN_PASSWORD: ${SANGEL_GRAFANA_PASSWORD:?Set SANGEL_GRAFANA_PASSWORD}
+      GF_USERS_ALLOW_SIGN_UP: 'false'
+      GF_ANALYTICS_REPORTING_ENABLED: 'false'
+      GF_SMTP_ENABLED: ${SANGEL_SMTP_ENABLED:-false}
+      GF_SMTP_HOST: ${SANGEL_SMTP_HOST:-localhost:25}
+      GF_SMTP_USER: ${SANGEL_SMTP_USER:-}
+      GF_SMTP_PASSWORD: ${SANGEL_SMTP_PASSWORD:-}
+      GF_SMTP_FROM_ADDRESS: ${SANGEL_SMTP_FROM_ADDRESS:-admin@grafana.localhost}
+      GF_SMTP_FROM_NAME: Sangel Monitoring
+      GF_SMTP_STARTTLS_POLICY: ${SANGEL_SMTP_STARTTLS_POLICY:-}
+      SANGEL_ALERT_EMAIL: ${SANGEL_ALERT_EMAIL:-healthcheck@example.invalid}
+      GOMEMLIMIT: 224MiB
+    ports:
+      - '127.0.0.1:3001:3000'
+    volumes:
+      - grafana_data:/var/lib/grafana
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/etc/grafana/dashboards:ro
+    depends_on:
+      - prometheus
+      - loki
+
+  prometheus:
+    <<: *monitoring
+    image: prom/prometheus:v3.16.0
+    mem_limit: 256m
+    environment:
+      GOMEMLIMIT: 192MiB
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --storage.tsdb.path=/prometheus
+      - --storage.tsdb.retention.time=48h
+      - --storage.tsdb.retention.size=256MB
+      - --web.enable-remote-write-receiver
+    ports:
+      - '127.0.0.1:19090:9090'
+    volumes:
+      - prometheus_data:/prometheus
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    depends_on:
+      - blackbox
+
+  blackbox:
+    <<: *monitoring
+    image: prom/blackbox-exporter:v0.30.0
+    mem_limit: 64m
+    command:
+      - --config.file=/etc/blackbox_exporter/config.yml
+    volumes:
+      - ./monitoring/blackbox.yml:/etc/blackbox_exporter/config.yml:ro
+    networks:
+      - default
+      - application
+
+  loki:
+    <<: *monitoring
+    image: grafana/loki:3.7.0
+    mem_limit: 384m
+    environment:
+      GOMEMLIMIT: 256MiB
+    command:
+      - -config.file=/etc/loki/config.yml
+    ports:
+      - '127.0.0.1:13100:3100'
+    volumes:
+      - loki_data:/loki
+      - ./monitoring/loki.yml:/etc/loki/config.yml:ro
+
+  alloy:
+    <<: *monitoring
+    image: grafana/alloy:v1.22.0
+    mem_limit: 256m
+    environment:
+      GOMEMLIMIT: 192MiB
+    network_mode: host
+    pid: host
+    user: '0:0'
+    command:
+      - run
+      - --server.http.listen-addr=127.0.0.1:12345
+      - --storage.path=/var/lib/alloy/data
+      - /etc/alloy/config.alloy
+    volumes:
+      - /:/host/root:ro
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - alloy_data:/var/lib/alloy
+      - ./monitoring/config.alloy:/etc/alloy/config.alloy:ro
+    depends_on:
+      - prometheus
+      - loki
+
+networks:
+  application:
+    external: true
+    name: ${SANGEL_APP_NETWORK:-sangel-prod_microservices-network}
+
+volumes:
+  grafana_data:
+  prometheus_data:
+  loki_data:
+  alloy_data:

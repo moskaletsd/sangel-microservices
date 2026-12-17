@@ -186,3 +186,53 @@ reporting.flushErrorReporting(5000).then(sent => {
 ```
 
 В **Issues** проекта Sentry найдите `SangelSentryTest` или выполните поиск по ID события. У события должен быть тег `service:api-gateway`.
+
+## Мониторинг на VPS
+
+Дашборд **Sangel Monitoring** показывает загрузку CPU, использование памяти и корневого диска, входящий и исходящий сетевой трафик. В нём также видны статусы `/health` всех пяти сервисов и логи контейнеров Docker с фильтром по имени контейнера.
+
+На Linux VPS сначала запустите основной стек. Затем выполните из каталога проекта:
+
+```bash
+sudo ./scripts/compose-monitoring.sh up -d --wait
+sudo ./scripts/compose-monitoring.sh ps
+```
+
+Мониторинг работает отдельным проектом Compose. При первом запуске пароль Grafana создаётся в `/etc/sangel/monitoring.env`. Чтобы посмотреть пароль на VPS, выполните `sudo sed -n 's/^SANGEL_GRAFANA_PASSWORD=//p' /etc/sangel/monitoring.env`.
+
+На своём компьютере откройте SSH-туннель и оставьте его запущенным:
+
+```bash
+ssh -N -L 3001:127.0.0.1:3001 root@SERVER_IP
+```
+
+Войдите на [дашборд Grafana](http://127.0.0.1:3001/d/sangel-observability/sangel-monitoring) под пользователем `admin`. Первые графики заполняются после нескольких опросов с интервалом 30 секунд. Grafana и endpoints приёма данных доступны на VPS через loopback.
+
+Alloy собирает метрики Linux и читает логи через Docker API. Prometheus хранит метрики и через Blackbox Exporter проверяет `/health` внутри сети приложения. Loki хранит логи. Настроено хранение данных за 48 часов, размер хранения Prometheus ограничен 256 МБ. Для диагностики используйте `sudo ./scripts/compose-monitoring.sh logs --tail=80`.
+
+### Почтовые уведомления о healthcheck
+
+Grafana проверяет `probe_success` каждые 30 секунд для каждого из пяти сервисов. При сбое она отправляет письмо `Firing` с именем сервиса, после восстановления — `Resolved`.
+
+Для Gmail включите двухэтапную аутентификацию и создайте пароль приложения. После первого запуска откройте на VPS `sudoedit /etc/sangel/monitoring.env` и добавьте настройки SMTP, сохранив существующий пароль Grafana. [Пароли приложений Google](https://support.google.com/accounts/answer/185833)
+
+```dotenv
+SANGEL_SMTP_ENABLED=true
+SANGEL_SMTP_HOST=smtp.gmail.com:465
+SANGEL_SMTP_USER=sender@gmail.com
+SANGEL_SMTP_PASSWORD='пароль приложения'
+SANGEL_SMTP_FROM_ADDRESS=sender@gmail.com
+SANGEL_ALERT_EMAIL=recipient@example.com
+```
+
+На Timeweb Cloud проверьте доступ к `smtp.gmail.com:465`. Если исходящий порт заблокирован, разблокируйте его в панели провайдера. [Ограничения Timeweb Cloud](https://timeweb.cloud/docs/cloud-servers/limitations)
+
+Для SMTP на порту 587 с STARTTLS добавьте `SANGEL_SMTP_STARTTLS_POLICY=MandatoryStartTLS` и поменяйте порт в `SANGEL_SMTP_HOST`.
+
+Примените настройки из каталога мониторинга на VPS:
+
+```bash
+sudo ./scripts/compose-monitoring.sh up -d --no-deps grafana
+```
+
+В Grafana откройте **Alerting → Notification configuration → Contact points**. Карточка **Sangel Health Email** показывает состояние доставки. Чтобы сразу проверить SMTP, откройте **New contact point**, выберите **Email**, введите адрес получателя и нажмите **Test → Send test notification**. После проверки форму можно закрыть. Состояние правила видно в **Alerting → Alert rules → Sangel → Sangel healthcheck failed**.
