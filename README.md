@@ -157,3 +157,32 @@ sudo ./scripts/compose-prod.sh ps
 sudo ./scripts/compose-prod.sh logs --tail=100
 sudo journalctl -u nginx -n 50
 ```
+
+## Ошибки приложения в Sentry Cloud
+
+Создайте проект **Node.js** в Sentry Cloud. Скопируйте DSN проекта из **Settings → Projects → Client Keys (DSN)** и добавьте его в `/etc/sangel/production.env` на VPS:
+
+```dotenv
+SENTRY_DSN=https://PUBLIC_KEY@HOST/PROJECT_ID
+```
+
+Автодеплой читает этот файл при запуске контейнеров. Пять сервисов отправляют ошибки с тегом `service`, именем окружения и стеком вызовов. Исходный текст исключений остаётся в логах сервиса. При пустом `SENTRY_DSN` отправка отключена.
+
+После развёртывания выполните на VPS из каталога проекта команду ниже. Она отправляет тестовое исключение из контейнера API Gateway:
+
+```bash
+sudo ./scripts/compose-prod.sh exec -T api-gateway node -e '
+const reporting = require("@sangel/error-reporting");
+reporting.initErrorReporting("api-gateway");
+const error = new Error();
+error.name = "SangelSentryTest";
+const id = reporting.reportError(error);
+if (!id) throw new Error("Check SENTRY_DSN");
+reporting.flushErrorReporting(5000).then(sent => {
+  if (!sent) throw new Error("Sentry transport timed out");
+  console.log("Event ID:", id);
+});
+'
+```
+
+В **Issues** проекта Sentry найдите `SangelSentryTest` или выполните поиск по ID события. У события должен быть тег `service:api-gateway`.

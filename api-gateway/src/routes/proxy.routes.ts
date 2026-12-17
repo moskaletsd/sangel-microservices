@@ -1,5 +1,6 @@
 import { Router } from 'express';
 import { createProxyMiddleware } from 'http-proxy-middleware';
+import { reportError } from '@sangel/error-reporting';
 import { settings } from '../config/settings';
 import { rateLimiter } from '../middleware/rate-limit.middleware';
 
@@ -14,6 +15,7 @@ function proxy(path: RegExp, target: string, rewrite?: (pathname: string) => str
     pathRewrite: rewrite,
     on: {
       error(error, _req, res) {
+        reportError(error);
         console.error('Upstream request failed:', error.message);
         if (!('writeHead' in res) || res.headersSent) {
           res.end();

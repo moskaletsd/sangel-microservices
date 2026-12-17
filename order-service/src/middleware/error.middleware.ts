@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { reportError } from '@sangel/error-reporting';
 import { ZodError } from 'zod';
 import { isAxiosError } from 'axios';
 import { QueryFailedError } from 'typeorm';
@@ -21,6 +22,7 @@ export function errorHandler(error: unknown, _req: Request, res: Response, next:
     }
   }
   if (isAxiosError(error)) {
+    reportError(error);
     console.error('Upstream error:', error.message);
     return res.status(502).json(errorResponse(502, 'Upstream service unavailable'));
   }
@@ -29,6 +31,7 @@ export function errorHandler(error: unknown, _req: Request, res: Response, next:
     return res.status(status).json(errorResponse(status, error.message));
   }
 
+  reportError(error);
   console.error(error instanceof Error ? error.message : 'Unexpected error');
   return res.status(500).json(errorResponse(500, 'Internal server error'));
 }

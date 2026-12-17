@@ -4,8 +4,10 @@ import { backfillCompanyIds } from './config/backfill-company-ids';
 import { AppDataSource } from './config/database';
 import { settings } from './config/settings';
 import { setupExchanges, startOutbox } from 'event-bus';
+import { flushErrorReporting, initErrorReporting, reportError } from '@sangel/error-reporting';
 
 async function bootstrap() {
+  initErrorReporting('order-service');
   try {
     await AppDataSource.initialize();
     await backfillCompanyIds();
@@ -21,6 +23,8 @@ async function bootstrap() {
     });
   } catch (error) {
     console.error('Order Service failed to start:', error);
+    reportError(error);
+    await flushErrorReporting();
     process.exit(1);
   }
 }

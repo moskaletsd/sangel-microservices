@@ -4,8 +4,10 @@ import { AppDataSource } from './config/database';
 import { settings } from './config/settings';
 import { startUserConsumer } from './consumers/company.consumer';
 import { setupExchanges, startOutbox } from 'event-bus';
+import { flushErrorReporting, initErrorReporting, reportError } from '@sangel/error-reporting';
 
 async function bootstrap() {
+  initErrorReporting('user-service');
   try {
     await AppDataSource.initialize();
     console.log('User Service: Database connected');
@@ -22,6 +24,8 @@ async function bootstrap() {
     });
   } catch (error) {
     console.error('User Service failed to start:', error);
+    reportError(error);
+    await flushErrorReporting();
     process.exit(1);
   }
 }

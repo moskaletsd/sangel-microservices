@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { reportError } from '@sangel/error-reporting';
 
 export function errorHandler(
   err: Error,
@@ -6,6 +7,7 @@ export function errorHandler(
   res: Response,
   next: NextFunction
 ) {
+  reportError(err);
   console.error('Gateway Error:', err.message);
   res.status(500).json({ error: { code: 500, message: 'Gateway internal error' } });
 }

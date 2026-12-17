@@ -19,6 +19,7 @@ services:
 
   user-service:
     environment:
+      SENTRY_DSN: &sentry_dsn "${SENTRY_DSN:-}"
       DB_PASSWORD: ${SANGEL_USER_DB_PASSWORD:?Set SANGEL_USER_DB_PASSWORD}
       JWT_ACCESS_SECRET: ${SANGEL_JWT_ACCESS_SECRET:?Set SANGEL_JWT_ACCESS_SECRET}
       JWT_REFRESH_SECRET: ${SANGEL_JWT_REFRESH_SECRET:?Set SANGEL_JWT_REFRESH_SECRET}
@@ -26,18 +27,22 @@ services:
 
   company-service:
     environment:
+      SENTRY_DSN: *sentry_dsn
       DB_PASSWORD: ${SANGEL_COMPANY_DB_PASSWORD:?Set SANGEL_COMPANY_DB_PASSWORD}
       RABBITMQ_URL: *amqp_url
 
   order-service:
     environment:
+      SENTRY_DSN: *sentry_dsn
       DB_PASSWORD: ${SANGEL_ORDER_DB_PASSWORD:?Set SANGEL_ORDER_DB_PASSWORD}
       RABBITMQ_URL: *amqp_url
 
   analytics-service:
     environment:
+      SENTRY_DSN: *sentry_dsn
       RABBITMQ_URL: *amqp_url
 
   api-gateway:
     environment:
+      SENTRY_DSN: *sentry_dsn
       BEHIND_NGINX: "true"

@@ -7,6 +7,10 @@ RUN npm ci --prefix shared/event-bus
 COPY shared/event-bus/ shared/event-bus/
 RUN npm run build --prefix shared/event-bus && npm prune --omit=dev --prefix shared/event-bus
 
+COPY shared/error-reporting/package*.json shared/error-reporting/
+RUN npm ci --omit=dev --prefix shared/error-reporting
+COPY shared/error-reporting/index.cjs shared/error-reporting/index.d.ts shared/error-reporting/
+
 WORKDIR /app/analytics-service
 COPY analytics-service/package*.json ./
 RUN npm ci

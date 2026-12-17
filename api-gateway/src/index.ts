@@ -1,7 +1,9 @@
 import { app } from './app';
 import { settings } from './config/settings';
+import { initErrorReporting } from '@sangel/error-reporting';
 
 async function bootstrap() {
+  initErrorReporting('api-gateway');
   app.listen(settings.port, () => {
     console.log(`API Gateway running on http://localhost:${settings.port}`);
     console.log(`   Health: http://localhost:${settings.port}/health`);

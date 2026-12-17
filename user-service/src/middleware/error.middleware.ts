@@ -1,4 +1,5 @@
 import { Request, Response, NextFunction } from 'express';
+import { reportError } from '@sangel/error-reporting';
 import { ZodError } from 'zod';
 import { QueryFailedError } from 'typeorm';
 import { errorResponse } from '../common/dto';
@@ -24,6 +25,7 @@ export function errorHandler(error: unknown, _req: Request, res: Response, next:
     return res.status(status).json(errorResponse(status, error.message));
   }
 
+  reportError(error);
   console.error(error instanceof Error ? error.message : 'Unexpected error');
   return res.status(500).json(errorResponse(500, 'Internal server error'));
 }
