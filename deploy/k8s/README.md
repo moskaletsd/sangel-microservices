@@ -164,4 +164,6 @@ curl -fsS https://api.example.com/api/v1/categories
 
 Проверки используют HTTP и текущий публичный ALB из ЛР7. Если IP или имя хоста изменятся, задайте переменные `YC_ALB_IP` и `YC_ALB_HOST` в настройках GitHub Actions.
 
+При временном сетевом сбое Kubernetes API скрипт повторяет чтение статуса, ожидание и применение манифестов. Если соединение оборвалось при создании Job, скрипт проверяет, что все три задачи существуют, прежде чем продолжать.
+
 Для отката приложения в Cloud Shell найдите нужную ревизию каждого Deployment через `kubectl -n sangel rollout history deployment/<сервис>`. Примените её командой `kubectl -n sangel rollout undo deployment/<сервис> --to-revision=<ревизия>` и дождитесь `kubectl -n sangel rollout status deployment/<сервис> --timeout=240s`. Откат Deployment меняет версию контейнера. Если релиз менял схему PostgreSQL, сначала проверьте её совместимость с выбранной версией приложения.

@@ -32,6 +32,30 @@ trap 'rm -rf -- "$tmp_dir"' EXIT
 cp -R "$repo_dir/deploy/k8s/." "$tmp_dir/"
 kubectl_cmd=(kubectl --context "$context" --namespace sangel)
 apps=(api-gateway user-service company-service order-service analytics-service)
+network_errors='Unable to connect to the server|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|unexpected EOF|connection reset by peer|context deadline exceeded|ServiceUnavailable|Too Many Requests'
+
+kubectl_retry() {
+  if [[ -z "$existing_infra" ]]; then
+    "${kubectl_cmd[@]}" "$@"
+    return
+  fi
+
+  local attempt status stderr_file="$tmp_dir/kubectl.stderr"
+  for attempt in 1 2 3 4; do
+    if "${kubectl_cmd[@]}" "$@" 2> "$stderr_file"; then
+      cat "$stderr_file" >&2
+      return 0
+    else
+      status=$?
+    fi
+    cat "$stderr_file" >&2
+    if (( attempt == 4 )) || ! grep -Eq "$network_errors" "$stderr_file"; then
+      return "$status"
+    fi
+    printf 'Temporary Kubernetes API failure during %s. Retrying (%s/3).\n' "$1" "$attempt" >&2
+    sleep "$((attempt * 3))"
+  done
+}
 
 for phase in apps jobs; do
   config="$tmp_dir/$profile/$phase/kustomization.yaml"
@@ -62,17 +86,42 @@ fi
 
 job_suffix="-$(date +%s)-$$"
 printf '\nnameSuffix: "%s"\n' "$job_suffix" >> "$tmp_dir/$profile/jobs/kustomization.yaml"
-"${kubectl_cmd[@]}" create -k "$tmp_dir/$profile/jobs"
-for database in user company order; do
-  job="job/prepare-$database-db$job_suffix"
-  if ! "${kubectl_cmd[@]}" wait --for=condition=complete "$job" --timeout=320s; then
-    "${kubectl_cmd[@]}" logs "$job" --all-containers=true --tail=80 || true
+jobs=("job/prepare-user-db$job_suffix" "job/prepare-company-db$job_suffix" "job/prepare-order-db$job_suffix")
+if [[ -n "$existing_infra" ]]; then
+  kubectl_retry get deployment api-gateway -o name
+  if ! "${kubectl_cmd[@]}" create -k "$tmp_dir/$profile/jobs" 2> "$tmp_dir/create.stderr"; then
+    cat "$tmp_dir/create.stderr" >&2
+    if ! grep -Eq "$network_errors" "$tmp_dir/create.stderr"; then
+      exit 1
+    fi
+    kubectl_retry get "${jobs[@]}" -o name
+  fi
+else
+  "${kubectl_cmd[@]}" create -k "$tmp_dir/$profile/jobs"
+fi
+for job in "${jobs[@]}"; do
+  if ! kubectl_retry wait --for=condition=complete "$job" --timeout=320s; then
+    kubectl_retry logs "$job" --all-containers=true --tail=80 || true
     exit 1
   fi
 done
 
-"${kubectl_cmd[@]}" apply -k "$tmp_dir/$profile/apps"
+kubectl_retry apply -k "$tmp_dir/$profile/apps"
 for service in "${apps[@]}"; do
-  "${kubectl_cmd[@]}" rollout status "deployment/$service" --timeout=240s
+  kubectl_retry rollout status "deployment/$service" --timeout=240s
 done
-"${kubectl_cmd[@]}" get pods,svc
+kubectl_retry get pods,svc
+
+if [[ -n "$existing_infra" ]]; then
+  kubectl_retry get deployment "${apps[@]}" -o json |
+    jq -er --arg registry "$image_prefix" --arg tag "$image_tag" '
+      .items[]
+      | .metadata.name as $service
+      | (.spec.template.spec.containers[] | select(.name == "app") | .image) as $image
+      | if $image == "\($registry)/sangel-\($service):\($tag)" then
+          "\($service) \($image)"
+        else
+          error("Unexpected image for \($service): \($image)")
+        end
+    '
+fi
