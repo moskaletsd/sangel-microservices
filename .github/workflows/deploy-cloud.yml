@@ -129,6 +129,21 @@ jobs:
         run: |
           kubectl --request-timeout=15s -n sangel auth can-i create jobs.batch --quiet
           bash scripts/deploy-k8s.sh yandex sangel "$YC_REGISTRY" "$GITHUB_SHA" --existing-infra
+      - name: Verify the deployed revision
+        shell: bash
+        run: |
+          kubectl -n sangel get deployment \
+            api-gateway user-service company-service order-service analytics-service -o json |
+            jq -er --arg registry "$YC_REGISTRY" --arg sha "$GITHUB_SHA" '
+              .items[]
+              | .metadata.name as $service
+              | (.spec.template.spec.containers[] | select(.name == "app") | .image) as $image
+              | if $image == "\($registry)/sangel-\($service):\($sha)" then
+                  "\($service) \($image)"
+                else
+                  error("Unexpected image for \($service): \($image)")
+                end
+            '
       - name: Verify the deployed API
         shell: bash
         run: |
