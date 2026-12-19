@@ -89,12 +89,14 @@ printf '\nnameSuffix: "%s"\n' "$job_suffix" >> "$tmp_dir/$profile/jobs/kustomiza
 jobs=("job/prepare-user-db$job_suffix" "job/prepare-company-db$job_suffix" "job/prepare-order-db$job_suffix")
 if [[ -n "$existing_infra" ]]; then
   kubectl_retry get deployment api-gateway -o name
-  if ! "${kubectl_cmd[@]}" create -k "$tmp_dir/$profile/jobs" 2> "$tmp_dir/create.stderr"; then
+  if ! kubectl_retry create -k "$tmp_dir/$profile/jobs" 2> "$tmp_dir/create.stderr"; then
     cat "$tmp_dir/create.stderr" >&2
-    if ! grep -Eq "$network_errors" "$tmp_dir/create.stderr"; then
+    if ! grep -Eq "AlreadyExists|$network_errors" "$tmp_dir/create.stderr"; then
       exit 1
     fi
     kubectl_retry get "${jobs[@]}" -o name
+  else
+    cat "$tmp_dir/create.stderr" >&2
   fi
 else
   "${kubectl_cmd[@]}" create -k "$tmp_dir/$profile/jobs"
