@@ -18,6 +18,8 @@ env:
   YC_CLUSTER_ID: catmd279ucjsba6jqsrj
   YC_OIDC_AUDIENCE: https://github.com/moskaletsd
   YC_CI_SERVICE_ACCOUNT_ID: ${{ vars.YC_CI_SERVICE_ACCOUNT_ID }}
+  YC_ALB_IP: ${{ vars.YC_ALB_IP || '84.201.174.179' }}
+  YC_ALB_HOST: ${{ vars.YC_ALB_HOST || 'sangel.example.test' }}
 
 jobs:
   check:
@@ -148,16 +150,10 @@ jobs:
       - name: Verify the deployed API
         shell: bash
         run: |
-          kubectl -n sangel port-forward --address 127.0.0.1 service/api-gateway 18080:3000 \
-            > "$RUNNER_TEMP/sangel-port-forward.log" 2>&1 &
-          forward_pid=$!
-          trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
-
           for path in /health /api/v1/categories; do
-            if ! curl --fail --silent --show-error --max-time 10 --retry 5 --retry-connrefused \
-              --retry-delay 2 --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
-              "http://127.0.0.1:18080$path"; then
-              cat "$RUNNER_TEMP/sangel-port-forward.log"
-              exit 1
-            fi
+            curl --fail --silent --show-error --connect-timeout 5 --max-time 10 \
+              --retry 5 --retry-all-errors --retry-delay 3 \
+              --resolve "$YC_ALB_HOST:80:$YC_ALB_IP" \
+              --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
+              "http://$YC_ALB_HOST$path"
           done

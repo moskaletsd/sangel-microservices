@@ -143,7 +143,7 @@ curl -fsS https://api.example.com/api/v1/categories
 
 ## Непрерывная доставка в Yandex Cloud
 
-[Cloud CI/CD](../../.github/workflows/deploy-cloud.yml) проверяет сборку TypeScript и манифесты на pull request в `main` или `cloud-deploy`. При пуше в `cloud-deploy` после проверок он публикует пять образов AMD64 с полным SHA коммита, запускает задачи подготовки схем и ждёт готовности всех Deployment. Затем он проверяет `/health` и `/api/v1/categories` через API Gateway. Два запуска для `cloud-deploy` выполняются последовательно. Рабочий процесс `Deploy backend` для Timeweb запускается своей веткой `main`.
+[Cloud CI/CD](../../.github/workflows/deploy-cloud.yml) проверяет сборку TypeScript и манифесты на pull request в `main` или `cloud-deploy`. При пуше в `cloud-deploy` после проверок он публикует пять образов AMD64 с полным SHA коммита, запускает задачи подготовки схем и ждёт готовности всех Deployment. Затем он проверяет `/health` и `/api/v1/categories` через публичный ALB. Два запуска для `cloud-deploy` выполняются последовательно. Рабочий процесс `Deploy backend` для Timeweb запускается своей веткой `main`.
 
 Перед первым запуском подготовьте облачную инфраструктуру по инструкции выше. Пайплайн обновляет объекты приложения в `sangel` и использует существующие базы, RabbitMQ, Ingress и секреты. Файл [ci-role.yaml](yandex/ci-role.yaml) описывает необходимые Kubernetes-разрешения. Он не предоставляет прямой доступ к чтению Secrets или изменениям в других пространствах имён.
 
@@ -161,5 +161,7 @@ curl -fsS https://api.example.com/api/v1/categories
 
 4. В GitHub откройте **Settings → Secrets and variables → Actions → Variables** и создайте переменную `YC_CI_SERVICE_ACCOUNT_ID` с этим ID. Это идентификатор аккаунта, для него не требуется создавать ключ.
 5. Отправьте проверенный коммит в `cloud-deploy` и откройте **Actions → Cloud CI/CD**. В последнем задании ожидаются два ответа с кодом `200`. До заполнения переменной запускается только CI. Для повторного запуска настроенного пайплайна используйте **Re-run all jobs** на нужном запуске.
+
+Проверки используют HTTP и текущий публичный ALB из ЛР7. Если IP или имя хоста изменятся, задайте переменные `YC_ALB_IP` и `YC_ALB_HOST` в настройках GitHub Actions.
 
 Для отката приложения в Cloud Shell найдите нужную ревизию каждого Deployment через `kubectl -n sangel rollout history deployment/<сервис>`. Примените её командой `kubectl -n sangel rollout undo deployment/<сервис> --to-revision=<ревизия>` и дождитесь `kubectl -n sangel rollout status deployment/<сервис> --timeout=240s`. Откат Deployment меняет версию контейнера. Если релиз менял схему PostgreSQL, сначала проверьте её совместимость с выбранной версией приложения.
