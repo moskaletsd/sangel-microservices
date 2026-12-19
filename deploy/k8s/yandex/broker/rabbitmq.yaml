@@ -1,0 +1,28 @@
+apiVersion: rabbitmq.com/v1beta1
+kind: RabbitmqCluster
+metadata:
+  name: rabbitmq
+  namespace: sangel
+spec:
+  replicas: 3
+  service:
+    type: ClusterIP
+  persistence:
+    storage: 20Gi
+    storageClassName: yc-network-ssd
+  tls:
+    secretName: rabbitmq-server-tls
+    disableNonTLSListeners: true
+  affinity:
+    podAntiAffinity:
+      requiredDuringSchedulingIgnoredDuringExecution:
+        - labelSelector:
+            matchLabels:
+              app.kubernetes.io/name: rabbitmq
+          topologyKey: topology.kubernetes.io/zone
+  resources:
+    requests:
+      cpu: 500m
+      memory: 1Gi
+    limits:
+      memory: 2Gi

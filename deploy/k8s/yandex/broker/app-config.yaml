@@ -1,0 +1,15 @@
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: sangel-app
+data:
+  NODE_ENV: "production"
+  DB_AUTO_PREPARE: "false"
+  USER_SERVICE_URL: "http://user-service:8001"
+  COMPANY_SERVICE_URL: "http://company-service:8002"
+  ORDER_SERVICE_URL: "http://order-service:8003"
+  ANALYTICS_SERVICE_URL: "http://analytics-service:8004"
+  RABBITMQ_QUEUE_TYPE: "quorum"
+  DB_TLS_CA_FILE: "/etc/sangel/ca/postgres.crt"
+  NODE_EXTRA_CA_CERTS: "/etc/sangel/ca/rabbitmq.crt"
+  BEHIND_NGINX: "true"

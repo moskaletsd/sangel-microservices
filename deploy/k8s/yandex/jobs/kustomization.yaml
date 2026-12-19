@@ -1,0 +1,9 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sangel
+resources:
+  - ../../jobs
+patches:
+  - target:
+      kind: Job
+    path: ca-job.yaml

@@ -3,7 +3,7 @@ import { app } from './app';
 import { backfillCompanyEvents } from './config/backfill-company-events';
 import { AppDataSource } from './config/database';
 import { settings } from './config/settings';
-import { setupExchanges, startOutbox } from 'event-bus';
+import { prepareOutbox, setupExchanges, startOutbox } from 'event-bus';
 import { startCompanyConsumer } from './consumers/user.consumer';
 import { flushErrorReporting, initErrorReporting, reportError } from '@sangel/error-reporting';
 
@@ -11,11 +11,20 @@ async function bootstrap() {
   initErrorReporting('company-service');
   try {
     await AppDataSource.initialize();
+    const prepareOnly = process.env.DB_PREPARE_ONLY === 'true';
+    if (prepareOnly || process.env.DB_AUTO_PREPARE !== 'false') {
+      await AppDataSource.synchronize();
+      await prepareOutbox(AppDataSource);
+      await backfillCompanyEvents();
+    }
+    if (prepareOnly) {
+      await AppDataSource.destroy();
+      return;
+    }
     console.log('Company Service: Database connected');
 
     await setupExchanges();
-    await startOutbox(AppDataSource);
-    await backfillCompanyEvents();
+    await startOutbox(AppDataSource, false);
     console.log('Company Service: RabbitMQ exchanges configured');
     
     await startCompanyConsumer();

@@ -3,7 +3,11 @@ import { getChannel } from './connection';
 
 export async function bindQueue(queueName: string, bindings: { exchange: string; routingKey: string }[]) {
   const channel = await getChannel();
-  await channel.assertQueue(queueName, { durable: true });
+  const queueType = process.env.RABBITMQ_QUEUE_TYPE;
+  await channel.assertQueue(queueName, {
+    durable: true,
+    arguments: queueType ? { 'x-queue-type': queueType } : undefined,
+  });
   for (const { exchange, routingKey } of bindings) {
     await channel.bindQueue(queueName, exchange, routingKey);
   }

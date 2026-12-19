@@ -28,7 +28,7 @@ export async function enqueueEvent(
   );
 }
 
-export async function startOutbox(database: OutboxDatabase): Promise<void> {
+export async function prepareOutbox(database: OutboxDatabase): Promise<void> {
   await database.query(`
     CREATE TABLE IF NOT EXISTS event_outbox (
       id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
@@ -37,6 +37,10 @@ export async function startOutbox(database: OutboxDatabase): Promise<void> {
       payload jsonb NOT NULL
     )
   `);
+}
+
+export async function startOutbox(database: OutboxDatabase, prepareSchema = true): Promise<void> {
+  if (prepareSchema) await prepareOutbox(database);
 
   async function relay() {
     try {

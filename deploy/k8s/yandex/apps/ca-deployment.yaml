@@ -1,0 +1,12 @@
+- op: add
+  path: /spec/template/spec/volumes
+  value:
+    - name: ca
+      configMap:
+        name: sangel-ca
+- op: add
+  path: /spec/template/spec/containers/0/volumeMounts
+  value:
+    - name: ca
+      mountPath: /etc/sangel/ca
+      readOnly: true

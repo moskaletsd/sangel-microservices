@@ -1,0 +1,33 @@
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: sangel
+  namespace: sangel
+  annotations:
+    ingress.alb.yc.io/group-name: sangel
+    ingress.alb.yc.io/subnets: "<subnet-a>,<subnet-d>,<subnet-e>"
+    ingress.alb.yc.io/security-groups: "<alb-security-group>"
+    ingress.alb.yc.io/external-ipv4-address: "<reserved-public-ipv4>"
+spec:
+  ingressClassName: <installed-alb-ingress-class>
+  tls:
+    - hosts: [api.example.com]
+      secretName: yc-certmgr-cert-id-<certificate-id>
+  rules:
+    - host: api.example.com
+      http:
+        paths:
+          - path: /health
+            pathType: Exact
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  name: http
+          - path: /api/v1
+            pathType: Prefix
+            backend:
+              service:
+                name: api-gateway
+                port:
+                  name: http

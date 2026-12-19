@@ -3,17 +3,26 @@ import { app } from './app';
 import { AppDataSource } from './config/database';
 import { settings } from './config/settings';
 import { startUserConsumer } from './consumers/company.consumer';
-import { setupExchanges, startOutbox } from 'event-bus';
+import { prepareOutbox, setupExchanges, startOutbox } from 'event-bus';
 import { flushErrorReporting, initErrorReporting, reportError } from '@sangel/error-reporting';
 
 async function bootstrap() {
   initErrorReporting('user-service');
   try {
     await AppDataSource.initialize();
+    const prepareOnly = process.env.DB_PREPARE_ONLY === 'true';
+    if (prepareOnly || process.env.DB_AUTO_PREPARE !== 'false') {
+      await AppDataSource.synchronize();
+      await prepareOutbox(AppDataSource);
+    }
+    if (prepareOnly) {
+      await AppDataSource.destroy();
+      return;
+    }
     console.log('User Service: Database connected');
 
     await setupExchanges();
-    await startOutbox(AppDataSource);
+    await startOutbox(AppDataSource, false);
     await startUserConsumer();
     console.log('User Service: RabbitMQ connected');
 

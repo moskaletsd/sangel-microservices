@@ -1,0 +1,106 @@
+<?xml version='1.0' encoding='utf-8'?>
+<mxfile host="drawio" version="30.0.0">
+  <diagram name="Связи микросервисов">
+    <mxGraphModel grid="1" page="0" background="#ffffff">
+      <root>
+        <mxCell id="0" />
+        <mxCell id="1" parent="0" />
+        <mxCell id="title" value="Sangel – связи микросервисов" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=29;fontColor=#172c42;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.5;text;align=left;strokeColor=none;fillColor=none;fontStyle=1;" vertex="1" parent="1">
+          <mxGeometry x="20" y="8" width="1050" height="43" as="geometry" />
+        </mxCell>
+        <mxCell id="browser" value="Клиент" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="460" y="62" width="185" height="44" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway" value="api-gateway&lt;br&gt;HTTP :3000" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#ffe6cc;strokeColor=#d79b00;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="439" y="145" width="226" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="client-api" source="browser" target="gateway" value="HTTPS через ALB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.5;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="user" value="user-service&lt;br&gt;HTTP :8001" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="275" width="225" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway-user" source="gateway" target="user" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.16;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="475.16" y="226" />
+              <mxPoint x="142.5" y="226" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="user-db" value="user_db" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=15;fontColor=#172c42;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.5;shape=cylinder3;boundedLbl=1;size=10;" vertex="1" parent="1">
+          <mxGeometry x="34" y="394" width="96" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="user-sql" source="user" target="user-db" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.23;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="company" value="company-service&lt;br&gt;HTTP :8002" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="305" y="275" width="225" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway-company" source="gateway" target="company" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.39;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="527.14" y="234" />
+              <mxPoint x="417.5" y="234" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="company-db" value="company_db" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=15;fontColor=#172c42;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.5;shape=cylinder3;boundedLbl=1;size=10;" vertex="1" parent="1">
+          <mxGeometry x="309" y="394" width="96" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="company-sql" source="company" target="company-db" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.23;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="order" value="order-service&lt;br&gt;HTTP :8003" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="580" y="275" width="225" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway-order" source="gateway" target="order" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.62;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="579.12" y="234" />
+              <mxPoint x="692.5" y="234" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="order-db" value="order_db" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=15;fontColor=#172c42;fillColor=#d5e8d4;strokeColor=#82b366;strokeWidth=1.5;shape=cylinder3;boundedLbl=1;size=10;" vertex="1" parent="1">
+          <mxGeometry x="584" y="394" width="96" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="order-sql" source="order" target="order-db" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.23;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="analytics" value="analytics-service&lt;br&gt;HTTP :8004" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#dae8fc;strokeColor=#6c8ebf;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="855" y="275" width="225" height="59" as="geometry" />
+        </mxCell>
+        <mxCell id="gateway-analytics" source="gateway" target="analytics" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.8500000000000001;exitY=1;entryX=0.5;entryY=0;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="631.1" y="226" />
+              <mxPoint x="967.5" y="226" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+        <mxCell id="rabbit" value="RabbitMQ – обмен событиями" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#fff2cc;strokeColor=#d6b656;strokeWidth=1.5;rounded=1;arcSize=10;" vertex="1" parent="1">
+          <mxGeometry x="30" y="527" width="1050" height="60" as="geometry" />
+        </mxCell>
+        <mxCell id="user-rabbit" source="user" target="rabbit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.78;exitY=1;entryX=0.16714285714285715;entryY=0;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="company-rabbit" source="company" target="rabbit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.78;exitY=1;entryX=0.42904761904761907;entryY=0;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="order-rabbit" source="order" target="rabbit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.78;exitY=1;entryX=0.690952380952381;entryY=0;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="analytics-rabbit" source="analytics" target="rabbit" value="" style="edgeStyle=orthogonalEdgeStyle;rounded=1;orthogonalLoop=1;jettySize=auto;html=1;endArrow=block;endFill=1;strokeColor=#405970;strokeWidth=1.6;fontFamily=Arial;fontSize=14;fontColor=#172c42;labelBackgroundColor=#ffffff;exitX=0.78;exitY=1;entryX=0.9528571428571428;entryY=0;dashed=1;" edge="1" parent="1">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="direct" value="Дополнительные HTTP-вызовы: company → user, order · order → user, company&lt;br&gt;analytics → user, company, order" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=18;fontColor=#172c42;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.5;text;align=center;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="35" y="621" width="1040" height="54" as="geometry" />
+        </mxCell>
+        <mxCell id="semantic" value="Сплошная линия – запрос HTTP или SQL · Пунктир – публикация или подписка AMQP" style="whiteSpace=wrap;html=1;convertToSvg=1;fontFamily=Arial;fontSize=17;fontColor=#172c42;fillColor=#f5f5f5;strokeColor=#666666;strokeWidth=1.5;text;align=center;strokeColor=none;fillColor=none;" vertex="1" parent="1">
+          <mxGeometry x="40" y="688" width="1025" height="32" as="geometry" />
+        </mxCell>
+      </root>
+    </mxGraphModel>
+  </diagram>
+</mxfile>
