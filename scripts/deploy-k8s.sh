@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: %s local <kind-context> [image-tag] | yandex <context> <registry-prefix> <git-tag>\n' "$0" >&2
+  printf 'Usage: %s local <kind-context> [image-tag] | yandex <context> <registry-prefix> <git-tag> [--existing-infra]\n' "$0" >&2
   exit 2
 }
 
@@ -10,6 +10,7 @@ profile=${1:-}
 context=${2:-}
 image_prefix=${3:-}
 image_tag=${4:-}
+existing_infra=${5:-}
 [[ -n "$context" ]] || usage
 
 case "$profile" in
@@ -19,7 +20,8 @@ case "$profile" in
     [[ $# -le 3 && "$context" == kind-* && "$image_tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]] || usage
     ;;
   yandex)
-    [[ $# -eq 4 && "$context" != kind-* && "$image_prefix" =~ ^cr\.yandex/[a-z0-9]+(/[a-z0-9._-]+)*$ && "$image_tag" =~ ^[a-f0-9]{7,40}$ ]] || usage
+    [[ $# -eq 4 || ( $# -eq 5 && "$existing_infra" == --existing-infra ) ]] || usage
+    [[ "$context" != kind-* && "$image_prefix" =~ ^cr\.yandex/[a-z0-9]+(/[a-z0-9._-]+)*$ && "$image_tag" =~ ^[a-f0-9]{7,40}$ ]] || usage
     ;;
   *) usage ;;
 esac
@@ -40,20 +42,22 @@ for phase in apps jobs; do
   done
 done
 
-"${kubectl_cmd[@]}" apply -f "$tmp_dir/namespace.yaml"
-"${kubectl_cmd[@]}" get secret user-db company-db order-db sangel-jwt sangel-amqp -o name
+if [[ -z "$existing_infra" ]]; then
+  "${kubectl_cmd[@]}" apply -f "$tmp_dir/namespace.yaml"
+  "${kubectl_cmd[@]}" get secret user-db company-db order-db sangel-jwt sangel-amqp -o name
 
-if [[ "$profile" == local ]]; then
-  "${kubectl_cmd[@]}" get secret sangel-rabbitmq-local -o name
-  "${kubectl_cmd[@]}" apply -k "$tmp_dir/local/data"
-  for store in user-db company-db order-db rabbitmq; do
-    "${kubectl_cmd[@]}" rollout status "statefulset/$store" --timeout=240s
-  done
-else
-  "${kubectl_cmd[@]}" get configmap sangel-ca -o name
-  "${kubectl_cmd[@]}" get secret rabbitmq-server-tls -o name
-  "${kubectl_cmd[@]}" apply -k "$tmp_dir/yandex/broker"
-  "${kubectl_cmd[@]}" wait --for=condition=AllReplicasReady rabbitmqcluster/rabbitmq --timeout=360s
+  if [[ "$profile" == local ]]; then
+    "${kubectl_cmd[@]}" get secret sangel-rabbitmq-local -o name
+    "${kubectl_cmd[@]}" apply -k "$tmp_dir/local/data"
+    for store in user-db company-db order-db rabbitmq; do
+      "${kubectl_cmd[@]}" rollout status "statefulset/$store" --timeout=240s
+    done
+  else
+    "${kubectl_cmd[@]}" get configmap sangel-ca -o name
+    "${kubectl_cmd[@]}" get secret rabbitmq-server-tls -o name
+    "${kubectl_cmd[@]}" apply -k "$tmp_dir/yandex/broker"
+    "${kubectl_cmd[@]}" wait --for=condition=AllReplicasReady rabbitmqcluster/rabbitmq --timeout=360s
+  fi
 fi
 
 job_suffix="-$(date +%s)-$$"

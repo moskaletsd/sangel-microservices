@@ -140,3 +140,24 @@ curl -fsS https://api.example.com/api/v1/categories
 ```
 
 Замените `api.example.com` своим доменом. Для отчёта сохраните вывод состояния подов, успешный запрос к API и вывод Kubernetes после удаления одной реплики на учебном стенде.
+
+## Непрерывная доставка в Yandex Cloud
+
+[Cloud CI/CD](../../.github/workflows/deploy-cloud.yml) проверяет сборку TypeScript и манифесты на pull request в `main` или `cloud-deploy`. При пуше в `cloud-deploy` после проверок он публикует пять образов AMD64 с полным SHA коммита, запускает задачи подготовки схем и ждёт готовности всех Deployment. Затем он проверяет `/health` и `/api/v1/categories` через API Gateway. Два запуска для `cloud-deploy` выполняются последовательно. Рабочий процесс `Deploy backend` для Timeweb запускается своей веткой `main`.
+
+Перед первым запуском подготовьте облачную инфраструктуру по инструкции выше. Пайплайн обновляет объекты приложения в `sangel` и использует существующие базы, RabbitMQ, Ingress и секреты. Файл [ci-role.yaml](yandex/ci-role.yaml) описывает необходимые Kubernetes-разрешения. Он не предоставляет прямой доступ к чтению Secrets или изменениям в других пространствах имён.
+
+1. Создайте сервисный аккаунт в каталоге кластера. Назначьте ему `container-registry.images.pusher` на реестр `sangel` и `k8s.viewer` на кластер `sangel-k8s`.
+2. Создайте федерацию рабочих нагрузок GitHub Actions с issuer `https://token.actions.githubusercontent.com`, JWKS `https://token.actions.githubusercontent.com/.well-known/jwks` и audience `https://github.com/moskaletsd`. Свяжите её с сервисным аккаунтом для subject `repo:moskaletsd/sangel-microservices:ref:refs/heads/cloud-deploy`. GitHub Actions обменивает OIDC-токен на временный IAM-токен. [Интеграция GitHub и Yandex Cloud](https://yandex.cloud/en/docs/iam/tutorials/wlif-github-integration)
+3. Из корня репозитория в терминале с административным доступом к целевому кластеру, например Yandex Cloud Shell, выполните команды ниже. Подставьте ID созданного сервисного аккаунта.
+
+   ```bash
+   account_id='<ID сервисного аккаунта>'
+   kubectl apply -f deploy/k8s/yandex/ci-role.yaml
+   kubectl -n sangel create rolebinding sangel-cloud-deploy \
+     --role sangel-cloud-deploy --user "$account_id" \
+     --dry-run=client -o yaml | kubectl apply -f -
+   ```
+
+4. В GitHub откройте **Settings → Secrets and variables → Actions → Variables** и создайте переменную `YC_CI_SERVICE_ACCOUNT_ID` с этим ID. Это идентификатор аккаунта, для него не требуется создавать ключ.
+5. Отправьте проверенный коммит в `cloud-deploy` и откройте **Actions → Cloud CI/CD**. В последнем задании ожидаются два ответа с кодом `200`. До заполнения переменной запускается только CI. Для повторного запуска настроенного пайплайна используйте **Re-run all jobs** на нужном запуске.

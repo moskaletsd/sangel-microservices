@@ -1,0 +1,147 @@
+name: Cloud CI/CD
+
+on:
+  pull_request:
+    branches: [main, cloud-deploy]
+  push:
+    branches: [cloud-deploy]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: sangel-cloud-${{ github.ref }}
+  cancel-in-progress: false
+
+env:
+  YC_REGISTRY: cr.yandex/crp7jhc6ioc81v9nu4a8
+  YC_CLUSTER_ID: catmd279ucjsba6jqsrj
+  YC_OIDC_AUDIENCE: https://github.com/moskaletsd
+  YC_CI_SERVICE_ACCOUNT_ID: ${{ vars.YC_CI_SERVICE_ACCOUNT_ID }}
+
+jobs:
+  check:
+    name: Validate backend and Kubernetes manifests
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+      - name: Build TypeScript
+        shell: bash
+        run: |
+          npm ci --prefix shared/event-bus
+          npm run build --prefix shared/event-bus
+          npm ci --omit=dev --prefix shared/error-reporting
+
+          for service in api-gateway user-service company-service order-service analytics-service; do
+            npm ci --prefix "$service"
+            npm run build --prefix "$service"
+          done
+      - name: Validate deployment configuration
+        shell: bash
+        run: |
+          bash -n scripts/deploy-k8s.sh
+          bash -n scripts/github-yandex-token.sh
+          for overlay in local/data local/jobs local/apps yandex/broker yandex/jobs yandex/apps; do
+            kubectl kustomize "deploy/k8s/$overlay" > /dev/null
+            printf 'Rendered %s\n' "$overlay"
+          done
+
+  publish:
+    name: Publish ${{ matrix.service }}
+    needs: check
+    if: github.ref == 'refs/heads/cloud-deploy' && github.event_name != 'pull_request' && vars.YC_CI_SERVICE_ACCOUNT_ID != ''
+    runs-on: ubuntu-24.04
+    timeout-minutes: 18
+    permissions:
+      contents: read
+      id-token: write
+    strategy:
+      matrix:
+        service: [api-gateway, user-service, company-service, order-service, analytics-service]
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Build image
+        shell: bash
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load \
+            --file "$SERVICE/Dockerfile" --tag "$YC_REGISTRY/sangel-$SERVICE:$GITHUB_SHA" .
+      - name: Get temporary Yandex Cloud credentials
+        run: bash scripts/github-yandex-token.sh
+      - name: Publish image to Container Registry
+        shell: bash
+        env:
+          SERVICE: ${{ matrix.service }}
+        run: |
+          printf '%s' "$YC_IAM_TOKEN" | docker login cr.yandex --username iam --password-stdin
+          docker push --platform linux/amd64 "$YC_REGISTRY/sangel-$SERVICE:$GITHUB_SHA"
+
+  deploy:
+    name: Deploy to Yandex Managed Kubernetes
+    needs: publish
+    if: github.ref == 'refs/heads/cloud-deploy' && github.event_name != 'pull_request'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 28
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
+        with:
+          persist-credentials: false
+      - name: Get temporary Yandex Cloud credentials
+        run: bash scripts/github-yandex-token.sh
+      - name: Configure Kubernetes access
+        shell: bash
+        run: |
+          umask 077
+          kubeconfig="$RUNNER_TEMP/sangel-kubeconfig"
+          curl --fail-with-body --silent --show-error --max-time 30 \
+            --header "Authorization: Bearer $YC_IAM_TOKEN" \
+            "https://mks.api.cloud.yandex.net/managed-kubernetes/v1/clusters/$YC_CLUSTER_ID" |
+            jq -e '
+              .master as $master
+              | ($master.endpoints.externalV4Endpoint | strings | select(startswith("https://"))) as $endpoint
+              | ($master.masterAuth.clusterCaCertificate | strings | select(length > 0)) as $ca
+              | {
+                  apiVersion: "v1",
+                  kind: "Config",
+                  clusters: [{name: "sangel", cluster: {server: $endpoint, "certificate-authority-data": ($ca | @base64)}}],
+                  users: [{name: "github", user: {token: env.YC_IAM_TOKEN}}],
+                  contexts: [{name: "sangel", context: {cluster: "sangel", user: "github", namespace: "sangel"}}],
+                  "current-context": "sangel"
+                }
+            ' > "$kubeconfig"
+          printf 'KUBECONFIG=%s\n' "$kubeconfig" >> "$GITHUB_ENV"
+      - name: Prepare database schemas and roll out services
+        shell: bash
+        run: |
+          kubectl --request-timeout=15s -n sangel auth can-i create jobs.batch --quiet
+          bash scripts/deploy-k8s.sh yandex sangel "$YC_REGISTRY" "$GITHUB_SHA" --existing-infra
+      - name: Verify the deployed API
+        shell: bash
+        run: |
+          kubectl -n sangel port-forward --address 127.0.0.1 service/api-gateway 18080:3000 \
+            > "$RUNNER_TEMP/sangel-port-forward.log" 2>&1 &
+          forward_pid=$!
+          trap 'kill "$forward_pid" 2>/dev/null || true' EXIT
+
+          for path in /health /api/v1/categories; do
+            if ! curl --fail --silent --show-error --max-time 10 --retry 5 --retry-connrefused \
+              --retry-delay 2 --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
+              "http://127.0.0.1:18080$path"; then
+              cat "$RUNNER_TEMP/sangel-port-forward.log"
+              exit 1
+            fi
+          done

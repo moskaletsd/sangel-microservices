@@ -191,6 +191,8 @@ reporting.flushErrorReporting(5000).then(sent => {
 
 В [инструкции ЛР7](deploy/k8s/README.md) описано развёртывание в kind и в Yandex Managed Kubernetes. Манифесты используют те же образы пяти сервисов. Перед запуском приложений отдельные Kubernetes Job подготавливают базы.
 
+Пуш в `cloud-deploy` запускает [Cloud CI/CD](deploy/k8s/README.md#непрерывная-доставка-в-yandex-cloud). GitHub Actions проверяет сборку, публикует образы в Yandex Container Registry и разворачивает их в Kubernetes.
+
 ## Мониторинг на VPS
 
 Дашборд **Sangel Monitoring** показывает загрузку CPU, использование памяти и корневого диска, входящий и исходящий сетевой трафик. В нём также видны статусы `/health` всех пяти сервисов и логи контейнеров Docker с фильтром по имени контейнера.
