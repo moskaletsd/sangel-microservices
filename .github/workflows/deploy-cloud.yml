@@ -64,12 +64,15 @@ jobs:
       contents: read
       id-token: write
     strategy:
+      fail-fast: false
       matrix:
         service: [api-gateway, user-service, company-service, order-service, analytics-service]
     steps:
       - uses: actions/checkout@de0fac2e4500dabe0009e67214ff5f5447ce83dd # v6.0.2
         with:
           persist-credentials: false
+      - name: Get temporary Yandex Cloud credentials
+        run: bash scripts/github-yandex-token.sh
       - name: Build image
         shell: bash
         env:
@@ -77,8 +80,6 @@ jobs:
         run: |
           docker buildx build --platform linux/amd64 --provenance=false --sbom=false --load \
             --file "$SERVICE/Dockerfile" --tag "$YC_REGISTRY/sangel-$SERVICE:$GITHUB_SHA" .
-      - name: Get temporary Yandex Cloud credentials
-        run: bash scripts/github-yandex-token.sh
       - name: Publish image to Container Registry
         shell: bash
         env:
