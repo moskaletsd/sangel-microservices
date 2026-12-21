@@ -1,5 +1,7 @@
 # Postman
 
+[Все запросы и примеры ответов](reference.md)
+
 Импортируйте в Postman через **Import → Files** [коллекцию Sangel](postman/Sangel.postman_collection.json) и одно окружение.
 
 | Файл | baseUrl | Назначение |

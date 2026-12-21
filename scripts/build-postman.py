@@ -127,3 +127,30 @@ for name, host in [('local', 'localhost:3000'), ('vps', '72.56.22.182')]:
         'name': 'Sangel ' + name, '_postman_variable_scope': 'environment',
         'values': [{'key': k, 'value': v, 'enabled': True} for k, v in values.items()],
     })
+
+
+def render_reference():
+    """Publish a readable copy of the collection without workspace access."""
+    collection = json.loads((output / 'Sangel.postman_collection.json').read_text())
+    lines = ['# Справочник коллекции Postman', '',
+             'Страница сформирована из [экспорта Postman](postman/Sangel.postman_collection.json). '
+             '[Настройка окружения и запуск](postman.md).', '']
+    for group in collection['item']:
+        lines.extend(['## ' + group['name'], '', group['description'], ''])
+        for item in group['item']:
+            req = item['request']
+            lines.extend(['### ' + item['name'], '',
+                          '`' + req['method'] + ' ' + req['url']['raw'] + '`', '',
+                          req['description'], ''])
+            if req['url']['query']:
+                lines.extend(['Параметры запроса — ' + ', '.join(
+                    '`' + p['key'] + '`' for p in req['url']['query']) + '.', ''])
+            if 'body' in req:
+                lines.extend(['```json', req['body']['raw'], '```', ''])
+            for example in item['response']:
+                lines.extend(['**' + example['name'] + '**', '',
+                              '```json', example['body'], '```', ''])
+    (output.parent / 'reference.md').write_text('\n'.join(lines).rstrip() + '\n')
+
+
+render_reference()

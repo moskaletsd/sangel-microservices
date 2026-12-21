@@ -28,7 +28,7 @@ jobs:
           python-version: '3.12'
       - run: pip install -r requirements-docs.txt
       - run: npx --yes @redocly/cli@2 lint api-gateway/openapi.yaml
-      - run: python scripts/build-postman.py && git diff --exit-code -- docs/postman
+      - run: python scripts/build-postman.py && git diff --exit-code -- docs/postman docs/reference.md
       - run: mkdocs build --strict
       - uses: actions/upload-pages-artifact@v3
         with:
