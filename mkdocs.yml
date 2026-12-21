@@ -1,0 +1,36 @@
+site_name: Sangel · Документация
+site_url: https://moskaletsd.github.io/sangel-microservices/
+repo_url: https://github.com/moskaletsd/sangel-microservices
+repo_name: sangel-microservices
+theme:
+  name: material
+  language: ru
+  palette:
+    primary: teal
+    accent: deep orange
+  features: [navigation.sections, content.code.copy]
+plugins:
+  - search
+  - swagger-ui-tag:
+      supportedSubmitMethods: []
+      docExpansion: list
+markdown_extensions:
+  - admonition
+  - pymdownx.superfences:
+      custom_fences:
+        - name: mermaid
+          class: mermaid
+          format: !!python/name:pymdownx.superfences.fence_code_format
+nav:
+  - Обзор: index.md
+  - API:
+      - Swagger UI: api.md
+      - Postman: postman.md
+  - Устройство системы:
+      - Архитектура: architecture.md
+      - Базы данных: data.md
+      - События RabbitMQ: events.md
+  - Эксплуатация:
+      - Запуск и VPS: run.md
+      - Мониторинг: monitoring.md
+      - Kubernetes (архив): cloud.md

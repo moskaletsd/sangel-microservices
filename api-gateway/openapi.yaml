@@ -2,24 +2,26 @@ openapi: "3.0.3"
 info:
   title: "Sangel Marketplace API"
   version: "1.0.0"
+  license: {name: "Все права защищены", url: "https://github.com/moskaletsd/sangel-microservices"}
   description: "Для защищённых операций войдите через POST /auth/login и передайте data.tokens.access_token через Authorize."
 servers: [{"url": "/api/v1"}]
 security: [{"bearerAuth": []}]
 tags:
-  - {"name": "Вход и регистрация"}
-  - {"name": "Профиль"}
-  - {"name": "Компании"}
-  - {"name": "Услуги"}
-  - {"name": "Скидки"}
-  - {"name": "Категории"}
-  - {"name": "Заявки"}
-  - {"name": "Отзывы"}
-  - {"name": "Избранное"}
-  - {"name": "Администрирование"}
-  - {"name": "Отчёты"}
+  - {"name": "Вход и регистрация", "description": "Регистрация, получение и обновление JWT"}
+  - {"name": "Профиль", "description": "Данные пользователя и смена пароля"}
+  - {"name": "Компании", "description": "Профили поставщиков охранных услуг"}
+  - {"name": "Услуги", "description": "Каталог услуг и управление предложениями"}
+  - {"name": "Скидки", "description": "Специальные цены на услуги"}
+  - {"name": "Категории", "description": "Рубрикатор каталога"}
+  - {"name": "Заявки", "description": "Создание заявок и смена статуса"}
+  - {"name": "Отзывы", "description": "Оценки услуг и комментарии"}
+  - {"name": "Избранное", "description": "Сохранённые услуги пользователя"}
+  - {"name": "Администрирование", "description": "Управление пользователями, компаниями и заявками"}
+  - {"name": "Отчёты", "description": "Активность и статистика компаний"}
 paths:
   /auth/login:
     post:
+      operationId: postAuthLogin
       tags: ["Вход и регистрация"]
       summary: "Вход"
       security: []
@@ -38,6 +40,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /auth/logout:
     post:
+      operationId: postAuthLogout
       tags: ["Вход и регистрация"]
       summary: "Выход"
       security: []
@@ -57,6 +60,7 @@ paths:
       description: "Отзывает переданный refresh-токен."
   /auth/me:
     get:
+      operationId: getAuthMe
       tags: ["Вход и регистрация"]
       summary: "Текущий пользователь"
       responses:
@@ -70,6 +74,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /auth/refresh:
     post:
+      operationId: postAuthRefresh
       tags: ["Вход и регистрация"]
       summary: "Обновить токены"
       security: []
@@ -94,6 +99,7 @@ paths:
       description: "После обновления сохраните новую пару. Предыдущий refresh-токен отзывается."
   /auth/register:
     post:
+      operationId: postAuthRegister
       tags: ["Вход и регистрация"]
       summary: "Регистрация"
       security: []
@@ -112,6 +118,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /profile:
     put:
+      operationId: putProfile
       tags: ["Профиль"]
       summary: "Обновить профиль"
       requestBody:
@@ -128,6 +135,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     get:
+      operationId: getProfile
       tags: ["Профиль"]
       summary: "Получить профиль"
       responses:
@@ -141,6 +149,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /profile/password:
     put:
+      operationId: putProfilePassword
       tags: ["Профиль"]
       summary: "Сменить пароль"
       requestBody:
@@ -154,6 +163,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /companies:
     get:
+      operationId: getCompanies
       tags: ["Компании"]
       summary: "Список компаний"
       security: []
@@ -182,6 +192,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     post:
+      operationId: postCompanies
       tags: ["Компании"]
       summary: "Создать компанию"
       requestBody:
@@ -207,6 +218,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getCompaniesCompanyId
       tags: ["Компании"]
       summary: "Детали компании"
       security: []
@@ -223,6 +235,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     put:
+      operationId: putCompaniesCompanyId
       tags: ["Компании"]
       summary: "Обновить компанию"
       requestBody:
@@ -243,6 +256,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     delete:
+      operationId: deleteCompaniesCompanyId
       tags: ["Компании"]
       summary: "Удалить компанию"
       responses:
@@ -260,6 +274,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getCompaniesCompanyIdRequests
       tags: ["Заявки"]
       summary: "Заявки компании"
       parameters:
@@ -298,6 +313,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getCompaniesCompanyIdReviews
       tags: ["Отзывы"]
       summary: "Отзывы о компании"
       security: []
@@ -334,6 +350,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getCompaniesCompanyIdServices
       tags: ["Услуги"]
       summary: "Услуги компании"
       security: []
@@ -366,6 +383,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     post:
+      operationId: postCompaniesCompanyIdServices
       tags: ["Услуги"]
       summary: "Создать услугу"
       requestBody:
@@ -385,6 +403,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /me/company:
     get:
+      operationId: getMeCompany
       tags: ["Компании"]
       summary: "Моя компания"
       responses:
@@ -401,6 +420,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /services:
     get:
+      operationId: getServices
       tags: ["Услуги"]
       summary: "Каталог услуг"
       security: []
@@ -443,6 +463,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getServicesServiceId
       tags: ["Услуги"]
       summary: "Детали услуги"
       security: []
@@ -457,6 +478,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     put:
+      operationId: putServicesServiceId
       tags: ["Услуги"]
       summary: "Обновить услугу"
       requestBody:
@@ -475,6 +497,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     delete:
+      operationId: deleteServicesServiceId
       tags: ["Услуги"]
       summary: "Удалить услугу"
       responses:
@@ -492,6 +515,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getServicesServiceIdDiscount
       tags: ["Скидки"]
       summary: "Получить скидку"
       security: []
@@ -506,6 +530,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     post:
+      operationId: postServicesServiceIdDiscount
       tags: ["Скидки"]
       summary: "Создать скидку"
       requestBody:
@@ -525,6 +550,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     put:
+      operationId: putServicesServiceIdDiscount
       tags: ["Скидки"]
       summary: "Обновить скидку"
       requestBody:
@@ -543,6 +569,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     delete:
+      operationId: deleteServicesServiceIdDiscount
       tags: ["Скидки"]
       summary: "Удалить скидку"
       responses:
@@ -560,6 +587,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     post:
+      operationId: postServicesServiceIdRequests
       tags: ["Заявки"]
       summary: "Создать заявку"
       requestBody:
@@ -587,6 +615,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getServicesServiceIdReviews
       tags: ["Отзывы"]
       summary: "Отзывы об услуге"
       security: []
@@ -617,6 +646,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     post:
+      operationId: postServicesServiceIdReviews
       tags: ["Отзывы"]
       summary: "Оставить отзыв"
       requestBody:
@@ -637,6 +667,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /categories:
     get:
+      operationId: getCategories
       tags: ["Категории"]
       summary: "Список категорий"
       security: []
@@ -648,9 +679,11 @@ paths:
               schema:
                 type: "object"
                 properties: {"data": {"type": "array", "items": {"$ref": "#/components/schemas/Category"}}}
+                example: {"data": []}
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     post:
+      operationId: postCategories
       tags: ["Категории"]
       summary: "Создать категорию"
       requestBody:
@@ -670,6 +703,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /categories/all:
     get:
+      operationId: getCategoriesAll
       tags: ["Категории"]
       summary: "Все категории, включая скрытые"
       responses:
@@ -691,6 +725,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     put:
+      operationId: putCategoriesId
       tags: ["Категории"]
       summary: "Изменить категорию"
       requestBody:
@@ -710,6 +745,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     delete:
+      operationId: deleteCategoriesId
       tags: ["Категории"]
       summary: "Удалить категорию"
       responses:
@@ -722,6 +758,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /me/requests:
     get:
+      operationId: getMeRequests
       tags: ["Заявки"]
       summary: "Мои заявки"
       parameters:
@@ -758,6 +795,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getRequestsRequestId
       tags: ["Заявки"]
       summary: "Детали заявки"
       responses:
@@ -781,6 +819,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     put:
+      operationId: putRequestsRequestIdCancel
       tags: ["Заявки"]
       summary: "Отменить заявку"
       responses:
@@ -805,6 +844,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     put:
+      operationId: putRequestsRequestIdStatus
       tags: ["Заявки"]
       summary: "Изменить статус"
       requestBody:
@@ -827,6 +867,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /me/reviews:
     get:
+      operationId: getMeReviews
       tags: ["Отзывы"]
       summary: "Мои отзывы"
       parameters:
@@ -860,6 +901,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     delete:
+      operationId: deleteReviewsReviewId
       tags: ["Отзывы"]
       summary: "Удалить отзыв"
       responses:
@@ -877,6 +919,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     post:
+      operationId: postFavoritesServiceId
       tags: ["Избранное"]
       summary: "Добавить в избранное"
       responses:
@@ -894,6 +937,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     delete:
+      operationId: deleteFavoritesServiceId
       tags: ["Избранное"]
       summary: "Удалить из избранного"
       responses:
@@ -905,6 +949,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /me/favorites:
     get:
+      operationId: getMeFavorites
       tags: ["Избранное"]
       summary: "Моё избранное"
       parameters:
@@ -929,6 +974,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /admin/companies:
     get:
+      operationId: getAdminCompanies
       tags: ["Администрирование"]
       summary: "Список компаний"
       parameters:
@@ -964,6 +1010,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getAdminCompaniesCompanyIdReport
       tags: ["Отчёты"]
       summary: "Отчёт по компании"
       parameters:
@@ -988,6 +1035,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /admin/reports/activity:
     get:
+      operationId: getAdminReportsActivity
       tags: ["Отчёты"]
       summary: "Отчёт по активности"
       parameters:
@@ -1011,6 +1059,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /admin/requests:
     get:
+      operationId: getAdminRequests
       tags: ["Администрирование"]
       summary: "Все заявки"
       parameters:
@@ -1044,6 +1093,7 @@ paths:
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
   /admin/users:
     get:
+      operationId: getAdminUsers
       tags: ["Администрирование"]
       summary: "Список пользователей"
       parameters:
@@ -1080,6 +1130,7 @@ paths:
         required: true
         schema: {"type": "integer", "minimum": 1, "maximum": 2147483647}
     get:
+      operationId: getAdminUsersUserId
       tags: ["Администрирование"]
       summary: "Детали пользователя"
       responses:
@@ -1095,6 +1146,7 @@ paths:
         "429": {"$ref": "#/components/responses/RateLimited"}
         "502": {"$ref": "#/components/responses/UpstreamUnavailable"}
     delete:
+      operationId: deleteAdminUsersUserId
       tags: ["Администрирование"]
       summary: "Удалить пользователя"
       responses:
@@ -1465,7 +1517,7 @@ components:
   responses:
     Unauthorized:
       description: "Не авторизован"
-      content: {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
+      content: {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}, "example": {"error": {"code": 401, "message": "No token provided"}}}}
     Forbidden:
       description: "Доступ запрещён"
       content: {"application/json": {"schema": {"$ref": "#/components/schemas/ErrorResponse"}}}
