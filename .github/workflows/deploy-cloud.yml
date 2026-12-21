@@ -14,11 +14,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  YC_REGISTRY: cr.yandex/crp7jhc6ioc81v9nu4a8
-  YC_CLUSTER_ID: catmd279ucjsba6jqsrj
+  YC_REGISTRY: cr.yandex/${{ vars.YC_REGISTRY_ID }}
+  YC_CLUSTER_ID: ${{ vars.YC_CLUSTER_ID }}
   YC_OIDC_AUDIENCE: https://github.com/moskaletsd
   YC_CI_SERVICE_ACCOUNT_ID: ${{ vars.YC_CI_SERVICE_ACCOUNT_ID }}
-  YC_ALB_IP: ${{ vars.YC_ALB_IP || '84.201.174.179' }}
+  YC_ALB_IP: ${{ vars.YC_ALB_IP }}
   YC_ALB_HOST: ${{ vars.YC_ALB_HOST || 'sangel.example.test' }}
 
 jobs:
@@ -51,15 +51,20 @@ jobs:
         run: |
           bash -n scripts/deploy-k8s.sh
           bash -n scripts/github-yandex-token.sh
-          for overlay in local/data local/jobs local/apps yandex/broker yandex/jobs yandex/apps; do
+          for overlay in local/data local/jobs local/apps yandex/broker yandex/jobs yandex/apps yandex/verify; do
             kubectl kustomize "deploy/k8s/$overlay" > /dev/null
             printf 'Rendered %s\n' "$overlay"
           done
+          if [[ "$GITHUB_REF" == refs/heads/cloud-deploy && "$GITHUB_EVENT_NAME" != pull_request ]]; then
+            : "${YC_CI_SERVICE_ACCOUNT_ID:?Configure YC_CI_SERVICE_ACCOUNT_ID}"
+            : "${YC_CLUSTER_ID:?Configure YC_CLUSTER_ID}"
+            [[ "$YC_REGISTRY" =~ ^cr\.yandex/[a-z0-9]+$ ]] || { echo "Configure YC_REGISTRY_ID"; exit 1; }
+          fi
 
   publish:
     name: Publish ${{ matrix.service }}
     needs: check
-    if: github.ref == 'refs/heads/cloud-deploy' && github.event_name != 'pull_request' && vars.YC_CI_SERVICE_ACCOUNT_ID != ''
+    if: github.ref == 'refs/heads/cloud-deploy' && github.event_name != 'pull_request'
     runs-on: ubuntu-24.04
     timeout-minutes: 18
     permissions:
@@ -110,7 +115,7 @@ jobs:
         run: |
           umask 077
           kubeconfig="$RUNNER_TEMP/sangel-kubeconfig"
-          curl --fail-with-body --silent --show-error --max-time 30 \
+          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 \
             --header "Authorization: Bearer $YC_IAM_TOKEN" \
             "https://mks.api.cloud.yandex.net/managed-kubernetes/v1/clusters/$YC_CLUSTER_ID" |
             jq -e '
@@ -127,17 +132,19 @@ jobs:
                 }
             ' > "$kubeconfig"
           printf 'KUBECONFIG=%s\n' "$kubeconfig" >> "$GITHUB_ENV"
-      - name: Prepare database schemas, roll out services and verify the revision
+      - name: Prepare schemas, deploy all services, verify SHA and test the API
         shell: bash
         run: |
           bash scripts/deploy-k8s.sh yandex sangel "$YC_REGISTRY" "$GITHUB_SHA" --existing-infra
-      - name: Verify the deployed API
+      - name: Verify the deployed API through the public load balancer
+        if: env.YC_ALB_IP != ''
         shell: bash
         run: |
           for path in /health /api/v1/categories; do
-            curl --fail --silent --show-error --connect-timeout 5 --max-time 10 \
+            code=$(curl --fail --silent --show-error --connect-timeout 5 --max-time 10 \
               --retry 5 --retry-all-errors --retry-delay 3 \
               --resolve "$YC_ALB_HOST:80:$YC_ALB_IP" \
-              --output /dev/null --write-out '%{http_code} %{url_effective}\n' \
-              "http://$YC_ALB_HOST$path"
+              --output /dev/null --write-out '%{http_code}' "http://$YC_ALB_HOST$path")
+            echo "$code $path"
+            [[ "$code" == 200 ]]
           done

@@ -9,6 +9,9 @@ spec:
   policyTypes: [Ingress]
   ingress:
     - from:
+        - podSelector:
+            matchLabels:
+              app: verify-sangel-api
         - ipBlock:
             cidr: 10.40.10.0/26
         - ipBlock:

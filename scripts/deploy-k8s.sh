@@ -32,7 +32,7 @@ trap 'rm -rf -- "$tmp_dir"' EXIT
 cp -R "$repo_dir/deploy/k8s/." "$tmp_dir/"
 kubectl_cmd=(kubectl --context "$context" --namespace sangel)
 apps=(api-gateway user-service company-service order-service analytics-service)
-network_errors='Unable to connect to the server|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|unexpected EOF|connection reset by peer|context deadline exceeded|ServiceUnavailable|Too Many Requests'
+network_errors='Unable to connect to the server|i/o timeout|TLS handshake timeout|Client.Timeout exceeded|unexpected EOF|connection reset by peer|context deadline exceeded|ServiceUnavailable|Too Many Requests|net/http: request canceled'
 
 kubectl_retry() {
   if [[ -z "$existing_infra" ]]; then
@@ -41,23 +41,32 @@ kubectl_retry() {
   fi
 
   local attempt status stderr_file="$tmp_dir/kubectl.stderr"
-  for attempt in 1 2 3 4; do
-    if "${kubectl_cmd[@]}" "$@" 2> "$stderr_file"; then
+  local -a options=(--request-timeout=12s)
+  # Watches have their own timeout and can stay open throughout the rollout.
+  case "$1" in
+    wait|rollout) options=() ;;
+  esac
+  for attempt in {1..8}; do
+    if "${kubectl_cmd[@]}" "${options[@]}" "$@" 2> "$stderr_file"; then
       cat "$stderr_file" >&2
       return 0
     else
       status=$?
     fi
     cat "$stderr_file" >&2
-    if (( attempt == 4 )) || ! grep -Eq "$network_errors" "$stderr_file"; then
+    if (( attempt == 8 )) || ! grep -Eq "$network_errors" "$stderr_file"; then
       return "$status"
     fi
-    printf 'Temporary Kubernetes API failure during %s. Retrying (%s/3).\n' "$1" "$attempt" >&2
-    sleep "$((attempt * 3))"
+    printf 'Temporary Kubernetes API failure during %s. Retrying (%s/7).\n' "$1" "$attempt" >&2
+    sleep "$attempt"
   done
 }
 
-for phase in apps jobs; do
+phases=(apps jobs)
+if [[ -n "$existing_infra" ]]; then
+  phases+=(verify)
+fi
+for phase in "${phases[@]}"; do
   config="$tmp_dir/$profile/$phase/kustomization.yaml"
   printf '\nimages:\n' >> "$config"
   for service in "${apps[@]}"; do
@@ -87,31 +96,30 @@ fi
 job_suffix="-$(date +%s)-$$"
 printf '\nnameSuffix: "%s"\n' "$job_suffix" >> "$tmp_dir/$profile/jobs/kustomization.yaml"
 jobs=("job/prepare-user-db$job_suffix" "job/prepare-company-db$job_suffix" "job/prepare-order-db$job_suffix")
-if [[ -n "$existing_infra" ]]; then
-  kubectl_retry get deployment api-gateway -o name
-  if ! kubectl_retry create -k "$tmp_dir/$profile/jobs" 2> "$tmp_dir/create.stderr"; then
+create_jobs() {
+  local directory=$1
+  shift
+  if ! kubectl_retry create -k "$directory" 2> "$tmp_dir/create.stderr"; then
     cat "$tmp_dir/create.stderr" >&2
     if ! grep -Eq "AlreadyExists|$network_errors" "$tmp_dir/create.stderr"; then
       exit 1
     fi
-    kubectl_retry get "${jobs[@]}" -o name
+    kubectl_retry get "$@" -o name
   else
     cat "$tmp_dir/create.stderr" >&2
   fi
-else
-  "${kubectl_cmd[@]}" create -k "$tmp_dir/$profile/jobs"
-fi
-for job in "${jobs[@]}"; do
-  if ! kubectl_retry wait --for=condition=complete "$job" --timeout=320s; then
+}
+
+create_jobs "$tmp_dir/$profile/jobs" "${jobs[@]}"
+if ! kubectl_retry wait --for=condition=complete "${jobs[@]}" --timeout=320s; then
+  for job in "${jobs[@]}"; do
     kubectl_retry logs "$job" --all-containers=true --tail=80 || true
-    exit 1
-  fi
-done
+  done
+  exit 1
+fi
 
 kubectl_retry apply -k "$tmp_dir/$profile/apps"
-for service in "${apps[@]}"; do
-  kubectl_retry rollout status "deployment/$service" --timeout=240s
-done
+kubectl_retry rollout status "${apps[@]/#/deployment/}" --timeout=240s
 kubectl_retry get pods,svc
 
 if [[ -n "$existing_infra" ]]; then
@@ -126,4 +134,14 @@ if [[ -n "$existing_infra" ]]; then
           error("Unexpected image for \($service): \($image)")
         end
     '
+
+  verify_dir="$tmp_dir/yandex/verify"
+  printf '\nnameSuffix: "%s"\n' "$job_suffix" >> "$verify_dir/kustomization.yaml"
+  verify_job="job/verify-sangel-api$job_suffix"
+  create_jobs "$verify_dir" "$verify_job"
+  if ! kubectl_retry wait --for=condition=complete "$verify_job" --timeout=150s; then
+    kubectl_retry logs "$verify_job" --tail=50 || true
+    exit 1
+  fi
+  kubectl_retry logs "$verify_job"
 fi
