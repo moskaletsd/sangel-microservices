@@ -1,0 +1,9 @@
+apiVersion: 1
+datasources:
+  - name: Sangel
+    uid: sangel8
+    type: prometheus
+    url: http://prom:9090
+    isDefault: true
+    jsonData:
+      timeInterval: 5s

@@ -1,0 +1,112 @@
+  █ THRESHOLDS
+
+    api_errors
+    ✓ 'rate==0' rate=0.00%
+
+      {endpoint:activity}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:categories}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:companies}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:login}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:profile}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:requests}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:services}
+      ✓ 'rate==0' rate=0.00%
+
+      {endpoint:update}
+      ✓ 'rate==0' rate=0.00%
+
+    http_req_failed
+    ✓ 'rate==0' rate=0.00%
+
+    http_reqs{endpoint:activity}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:categories}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:companies}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:login}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:profile}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:requests}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:services}
+    ✓ 'count>0' count=1
+
+    http_reqs{endpoint:update}
+    ✓ 'count>0' count=1
+
+
+  █ TOTAL RESULTS
+
+    checks_total.......: 20      89.485075/s
+    checks_succeeded...: 100.00% 20 out of 20
+    checks_failed......: 0.00%   0 out of 20
+
+    ✓ login HTTP 200
+    ✓ login JSON
+    ✓ categories HTTP 200
+    ✓ categories JSON
+    ✓ companies HTTP 200
+    ✓ companies JSON
+    ✓ services HTTP 200
+    ✓ services JSON
+    ✓ profile HTTP 200
+    ✓ profile JSON
+    ✓ requests HTTP 200
+    ✓ requests JSON
+    ✓ activity HTTP 200
+    ✓ activity JSON
+    ✓ update HTTP 200
+    ✓ update JSON
+
+    CUSTOM
+    api_errors.....................: 0.00%  0 out of 8
+      { endpoint:activity }........: 0.00%  0 out of 1
+      { endpoint:categories }......: 0.00%  0 out of 1
+      { endpoint:companies }.......: 0.00%  0 out of 1
+      { endpoint:login }...........: 0.00%  0 out of 1
+      { endpoint:profile }.........: 0.00%  0 out of 1
+      { endpoint:requests }........: 0.00%  0 out of 1
+      { endpoint:services }........: 0.00%  0 out of 1
+      { endpoint:update }..........: 0.00%  0 out of 1
+
+    HTTP
+    http_req_duration..............: avg=22.07ms med=5.51ms p(95)=58.69ms p(99)=58.85ms max=58.9ms
+      { expected_response:true }...: avg=22.07ms med=5.51ms p(95)=58.69ms p(99)=58.85ms max=58.9ms
+    http_req_failed................: 0.00%  0 out of 10
+    http_reqs......................: 10     44.742538/s
+      { endpoint:activity }........: 1      4.474254/s
+      { endpoint:categories }......: 1      4.474254/s
+      { endpoint:companies }.......: 1      4.474254/s
+      { endpoint:login }...........: 1      4.474254/s
+      { endpoint:profile }.........: 1      4.474254/s
+      { endpoint:requests }........: 1      4.474254/s
+      { endpoint:services }........: 1      4.474254/s
+      { endpoint:update }..........: 1      4.474254/s
+
+    EXECUTION
+    iteration_duration.............: avg=13.14ms med=4.44ms p(95)=45.91ms p(99)=54.93ms max=57.19ms
+    iterations.....................: 8      35.79403/s
+
+    NETWORK
+    data_received..................: 17 kB  74 kB/s
+    data_sent......................: 2.7 kB 12 kB/s

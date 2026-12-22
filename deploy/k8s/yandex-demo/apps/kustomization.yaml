@@ -2,8 +2,16 @@ apiVersion: kustomize.config.k8s.io/v1beta1
 kind: Kustomization
 namespace: sangel
 resources:
+  - catalog-hpa.yaml
   - ../../base
 patches:
   - target:
       kind: Deployment
     path: multi-zone.yaml
+  - path: catalog-resources.yaml
+  - target:
+      kind: Deployment
+      name: company-service
+    patch: |-
+      - op: remove
+        path: /spec/replicas

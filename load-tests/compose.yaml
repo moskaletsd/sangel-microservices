@@ -1,0 +1,17 @@
+# Use with docker-compose.yml in a separate, disposable Compose project.
+services:
+  rabbitmq:
+    ports: !reset []
+  api-gateway:
+    ports: !override
+      - "127.0.0.1:13010:3000"
+  k6:
+    image: grafana/k6:1.6.1
+    profiles: [tools]
+    networks: [microservices-network]
+    volumes:
+      - ./load-tests:/tests:ro
+    environment:
+      USER_EMAIL:
+      ADMIN_EMAIL:
+      TEST_PASSWORD:
