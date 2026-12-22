@@ -9,10 +9,11 @@ theme:
     primary: teal
     accent: deep orange
   features: [navigation.sections, content.code.copy]
+hooks: [scripts/cloud-openapi.py]
 plugins:
   - search
   - swagger-ui-tag:
-      supportedSubmitMethods: []
+      supportedSubmitMethods: [get]
       docExpansion: list
 markdown_extensions:
   - admonition
@@ -34,4 +35,4 @@ nav:
   - Эксплуатация:
       - Запуск и VPS: run.md
       - Мониторинг: monitoring.md
-      - Kubernetes (архив): cloud.md
+      - Yandex Managed Kubernetes: cloud.md

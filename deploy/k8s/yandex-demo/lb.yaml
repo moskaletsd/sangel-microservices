@@ -1,0 +1,12 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: edge
+  namespace: sangel
+spec:
+  type: LoadBalancer
+  selector:
+    app: edge
+  ports:
+    - {name: http, port: 80, targetPort: 80, nodePort: 32080}
+    - {name: https, port: 443, targetPort: 443, nodePort: 32443}

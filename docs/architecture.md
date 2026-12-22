@@ -1,10 +1,10 @@
 # Архитектура
 
-На VPS Nginx принимает запрос и передаёт его API Gateway. Шлюз ограничивает частоту запросов и выбирает сервис по пути. Внутренние имена разрешаются в сети Docker Compose.
+В Yandex Cloud сетевой балансировщик направляет соединение в Caddy. Прокси завершает TLS и передаёт запрос сервису api-gateway. Шлюз ограничивает частоту запросов и выбирает сервис по пути. Внутренние имена разрешаются через DNS Kubernetes в пространстве имён sangel.
 
 ```mermaid
 flowchart TB
-  A[Клиент] --> N[Nginx] --> G[API Gateway · 3000]
+  A[Клиент] --> L[Network Load Balancer] --> N[Caddy] --> G[API Gateway · 3000]
   G --> U[user-service · 8001]
   G --> C[company-service · 8002]
   G --> O[order-service · 8003]

@@ -114,15 +114,32 @@ for path, operations in spec['paths'].items():
 flow = {'name': 'E2E · Вход и просмотр каталога',
         'description': 'Задайте email и password тестового пользователя локально. Запустите папку по порядку.',
         'item': [requests['post', '/auth/login'], requests['get', '/profile'], requests['get', '/categories']]}
+smoke = {'name': 'Cloud · Проверка API без учётных данных',
+         'description': 'Выберите Sangel cloud и запустите папку целиком. Запросы не изменяют данные.',
+         'item': []}
+for path, code, check in [
+    ('/categories', 200, 'pm.expect(pm.response.json().data).to.be.an("array");'),
+    ('/profile', 401, 'pm.expect(pm.response.json().error.code).to.eql(401);'),
+]:
+    item = json.loads(json.dumps(requests['get', path]))
+    item['request']['auth'] = {'type': 'noauth'}
+    item['request']['description'] = f'Проверка без токена. Ожидается HTTP {code}.'
+    item['name'] = f'GET {path} · {code}'
+    item['event'] = [{'listen': 'test', 'script': {'type': 'text/javascript', 'exec': [
+        f'pm.test("HTTP {code}", () => pm.response.to.have.status({code}));',
+        'pm.test("Структура ответа", () => { ' + check + ' });',
+    ]}}]
+    smoke['item'].append(item)
+
 export('Sangel.postman_collection.json', {
     'info': {'name': 'Sangel Marketplace API',
-             'description': 'API маркетплейса охранных услуг. Выберите local или vps. Начните со списка категорий. Используйте учётные данные только локально или через HTTPS.',
+             'description': 'API маркетплейса охранных услуг. Для Yandex Cloud выберите Sangel cloud. Начните со списка категорий. Используйте учётные данные только локально или через HTTPS.',
              'schema': 'https://schema.getpostman.com/json/collection/v2.1.0/collection.json'},
     'auth': {'type': 'bearer', 'bearer': [{'key': 'token', 'value': '{{accessToken}}', 'type': 'string'}]},
-    'item': [flow, *folders.values()],
+    'item': [smoke, flow, *folders.values()],
 })
-for name, host in [('local', 'localhost:3000'), ('vps', '72.56.22.182')]:
-    values = {'baseUrl': 'http://' + host + '/api/v1', **dict.fromkeys(sorted(variables), '')}
+for name, origin in [('cloud', 'https://api.danmos.ru'), ('local', 'http://localhost:3000'), ('vps', 'http://72.56.22.182')]:
+    values = {'baseUrl': origin + '/api/v1', **dict.fromkeys(sorted(variables), '')}
     export(name + '.postman_environment.json', {
         'name': 'Sangel ' + name, '_postman_variable_scope': 'environment',
         'values': [{'key': k, 'value': v, 'enabled': True} for k, v in values.items()],

@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Sangel Marketplace API",
-    "description": "API маркетплейса охранных услуг. Выберите local или vps. Начните со списка категорий. Используйте учётные данные только локально или через HTTPS.",
+    "description": "API маркетплейса охранных услуг. Для Yandex Cloud выберите Sangel cloud. Начните со списка категорий. Используйте учётные данные только локально или через HTTPS.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -15,6 +15,142 @@
     ]
   },
   "item": [
+    {
+      "name": "Cloud · Проверка API без учётных данных",
+      "description": "Выберите Sangel cloud и запустите папку целиком. Запросы не изменяют данные.",
+      "item": [
+        {
+          "name": "GET /categories · 200",
+          "request": {
+            "method": "GET",
+            "description": "Проверка без токена. Ожидается HTTP 200.",
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Пустой каталог",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Список категорий. Публичный запрос.",
+                "url": {
+                  "raw": "{{baseUrl}}/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "categories"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": []\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Структура ответа\", () => { pm.expect(pm.response.json().data).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /profile · 401",
+          "request": {
+            "method": "GET",
+            "description": "Проверка без токена. Ожидается HTTP 401.",
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "401 · Без токена",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Получить профиль. Требуется JWT.",
+                "url": {
+                  "raw": "{{baseUrl}}/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "profile"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": 401,\n    \"message\": \"No token provided\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Структура ответа\", () => { pm.expect(pm.response.json().error.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
       "name": "E2E · Вход и просмотр каталога",
       "description": "Задайте email и password тестового пользователя локально. Запустите папку по порядку.",

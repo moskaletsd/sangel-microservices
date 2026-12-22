@@ -2,7 +2,7 @@
 set -euo pipefail
 
 usage() {
-  printf 'Usage: %s local <kind-context> [image-tag] | yandex <context> <registry-prefix> <git-tag>\n' "$0" >&2
+  printf 'Usage: %s local <kind-context> [image-tag] | yandex|yandex-demo <context> <registry-prefix> <git-tag>\n' "$0" >&2
   exit 2
 }
 
@@ -18,7 +18,7 @@ case "$profile" in
     image_prefix=
     [[ $# -le 3 && "$context" == kind-* && "$image_tag" =~ ^[a-zA-Z0-9_][a-zA-Z0-9_.-]{0,127}$ ]] || usage
     ;;
-  yandex)
+  yandex|yandex-demo)
     [[ $# -eq 4 && "$context" != kind-* && "$image_prefix" =~ ^cr\.yandex/[a-z0-9]+(/[a-z0-9._-]+)*$ && "$image_tag" =~ ^[a-f0-9]{7,40}$ ]] || usage
     ;;
   *) usage ;;
@@ -43,9 +43,9 @@ done
 "${kubectl_cmd[@]}" apply -f "$tmp_dir/namespace.yaml"
 "${kubectl_cmd[@]}" get secret user-db company-db order-db sangel-jwt sangel-amqp -o name
 
-if [[ "$profile" == local ]]; then
+if [[ "$profile" != yandex ]]; then
   "${kubectl_cmd[@]}" get secret sangel-rabbitmq-local -o name
-  "${kubectl_cmd[@]}" apply -k "$tmp_dir/local/data"
+  "${kubectl_cmd[@]}" apply -k "$tmp_dir/$profile/data"
   for store in user-db company-db order-db rabbitmq; do
     "${kubectl_cmd[@]}" rollout status "statefulset/$store" --timeout=240s
   done

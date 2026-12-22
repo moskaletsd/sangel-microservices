@@ -6,8 +6,25 @@
 
 | Файл | baseUrl | Назначение |
 | --- | --- | --- |
+| [cloud](postman/cloud.postman_environment.json) | `https://api.danmos.ru/api/v1` | Yandex Managed Kubernetes |
 | [local](postman/local.postman_environment.json) | `http://localhost:3000/api/v1` | Полный сценарий с тестовым пользователем |
 | [vps](postman/vps.postman_environment.json) | `http://72.56.22.182/api/v1` | Публичный каталог без передачи паролей по HTTP |
+
+## Облачное приложение
+
+Выберите **Sangel cloud**, откройте папку **Cloud · Проверка API без учётных данных** и нажмите **Run**. У обоих запросов выставлен No Auth. Четыре проверки сопоставляют статус и структуру каждого ответа с контрактом.
+
+| Запрос | Ожидаемый результат |
+| --- | --- |
+| GET /categories | 200, поле `data` содержит массив |
+| GET /profile без токена | 401, поле `error.code` равно 401 |
+
+Запуск из терминала после скачивания коллекции и окружения в один каталог
+
+```bash
+npx --yes newman run Sangel.postman_collection.json -e cloud.postman_environment.json \
+  --folder 'Cloud · Проверка API без учётных данных'
+```
 
 ## Сквозная проверка
 

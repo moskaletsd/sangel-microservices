@@ -243,7 +243,7 @@ sudo ./scripts/compose-monitoring.sh up -d --no-deps grafana
 
 ## Документация
 
-[Сайт MkDocs](https://moskaletsd.github.io/sangel-microservices/) · [Swagger на VPS](http://72.56.22.182/api-docs/) · [Коллекция и окружения Postman](docs/postman/)
+[Сайт MkDocs](https://moskaletsd.github.io/sangel-microservices/) · [Swagger в Yandex Cloud](https://api.danmos.ru/api-docs/) · [Коллекция и окружения Postman](docs/postman/)
 
 В виртуальном окружении Python 3.12 из корня проекта выполните команды ниже. После изменений контракта обновите экспорты и добавьте их в тот же коммит.
 

@@ -6,6 +6,7 @@ on:
       - docs/**
       - api-gateway/openapi.yaml
       - scripts/build-postman.py
+      - scripts/cloud-openapi.py
       - requirements-docs.txt
       - mkdocs.yml
       - .github/workflows/docs.yml

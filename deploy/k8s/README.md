@@ -140,3 +140,29 @@ curl -fsS https://api.example.com/api/v1/categories
 ```
 
 Замените `api.example.com` своим доменом. Для отчёта сохраните вывод состояния подов, успешный запрос к API и вывод Kubernetes после удаления одной реплики на учебном стенде.
+
+## Демонстрационный стенд
+
+Профиль `yandex-demo` использует три узла Managed Kubernetes в разных зонах. На каждом узле размещается по реплике каждого сервиса. Данные трёх PostgreSQL и RabbitMQ хранятся на отдельных PVC. Пятый том нужен Caddy для сертификатов. Прокси и хранилища остаются в одном экземпляре.
+
+1. Подготовьте кластер с классом хранения `yc-network-ssd`. Разрешите мастеру создавать Network Load Balancer, узлу – читать образы из реестра. Для входящих запросов балансировщика нужны TCP 32080 и 32443, а также правила проверок состояния. Оставьте базы и брокер внутри сети кластера.
+2. Соберите пять образов по инструкции для Yandex с общим тегом Git. Укажите адрес реестра в `REGISTRY` (включая cr.yandex) и тег в `TAG`. Выберите контекст кластера. В новом namespace sangel один раз выполните блок создания секретов из раздела «Локальная проверка», заменив context на имя облачного контекста. Не меняйте секреты для существующих томов.
+3. Выполните команды из корня проекта. Профиль запускает StatefulSet, затем Job и Deployment. Сервис шлюза остаётся внутренним.
+
+```bash
+context=sangel-dz9
+./scripts/deploy-k8s.sh yandex-demo "$context" "$REGISTRY" "$TAG"
+kubectl --context "$context" apply -f deploy/k8s/yandex-demo/lb.yaml
+kubectl --context "$context" -n sangel get svc edge
+```
+
+4. Задайте запись A для api.danmos.ru по значению EXTERNAL-IP. При использовании другого домена измените Caddyfile в edge.yaml и адреса документации. После обновления DNS запустите HTTPS-прокси.
+
+```bash
+kubectl --context "$context" apply -f deploy/k8s/yandex-demo/edge.yaml
+kubectl --context "$context" -n sangel rollout status deployment/edge
+curl -fsS https://api.danmos.ru/health
+curl -fsS https://api.danmos.ru/api/v1/categories
+```
+
+После защиты удалите DNS-запись перед освобождением IP. Сохраните нужные данные и удалите сервис edge, дождитесь удаления балансировщика. Затем удалите выделенные ресурсы стенда и проверьте оставшиеся диски, образы, адреса и роли сервисных аккаунтов.

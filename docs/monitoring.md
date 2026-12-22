@@ -1,6 +1,16 @@
 # Мониторинг
 
-Проверьте [состояние шлюза](http://72.56.22.182/health). Этот ответ показывает состояние самого шлюза. Для проверки всех пяти компонентов используйте дашборд Grafana.
+Проверьте [состояние шлюза](https://api.danmos.ru/health). Этот ответ показывает состояние самого шлюза. Готовность всех компонентов проверяйте в Kubernetes.
+
+```bash
+kubectl -n sangel get deploy,sts,pods
+kubectl -n sangel logs deployment/api-gateway --tail=30
+kubectl -n sangel get events --sort-by=.lastTimestamp
+```
+
+## Отдельный стенд Grafana на VPS
+
+Этот дашборд относится к контейнерам Timeweb.
 
 На VPS из каталога мониторинга выполните `sudo ./scripts/compose-monitoring.sh ps`. На своём компьютере откройте SSH-туннель и оставьте терминал открытым.
 
