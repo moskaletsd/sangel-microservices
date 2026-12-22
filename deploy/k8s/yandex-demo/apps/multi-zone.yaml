@@ -11,3 +11,13 @@
         matchLabels:
           sangel/component: app
       matchLabelKeys: [app, pod-template-hash]
+# The small nodes have no capacity for a fourth replica during a rollout.
+- op: replace
+  path: /spec/strategy/rollingUpdate
+  value:
+    maxSurge: 0
+    maxUnavailable: 1
+# Reserve 0.1 vCPU per app pod in the demo. CPU bursts remain unrestricted.
+- op: replace
+  path: /spec/template/spec/containers/0/resources/requests/cpu
+  value: 100m

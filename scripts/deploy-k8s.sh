@@ -138,12 +138,15 @@ kubectl_retry get pods,svc
 
 if [[ -n "$existing_infra" ]]; then
   kubectl_retry get deployment "${apps[@]}" -o json |
-    jq -er --arg registry "$image_prefix" --arg tag "$image_tag" '
-      .items[]
+    jq -er --arg registry "$image_prefix" --arg tag "$image_tag" --arg profile "$profile" '
+      if (.items | length) != 5 then error("Expected five Deployments") else .items[] end
+      | if $profile == "yandex-demo" and
+          (.spec.replicas != 3 or .status.updatedReplicas != 3 or .status.availableReplicas != 3)
+        then error("Expected three available replicas for " + .metadata.name) else . end
       | .metadata.name as $service
       | (.spec.template.spec.containers[] | select(.name == "app") | .image) as $image
       | if $image == "\($registry)/sangel-\($service):\($tag)" then
-          "\($service) \($image)"
+          "\($service) \(.status.availableReplicas)/\(.spec.replicas) \($image)"
         else
           error("Unexpected image for \($service): \($image)")
         end
