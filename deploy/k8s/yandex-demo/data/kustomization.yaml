@@ -1,0 +1,28 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+namespace: sangel
+resources:
+  - ../../local/data
+patches:
+  - target:
+      kind: StatefulSet
+      name: "(user|company|order)-db"
+    patch: |-
+      - op: add
+        path: /spec/template/spec/containers/0/env/-
+        value:
+          name: PGDATA
+          value: /var/lib/postgresql/data/pgdata
+  - target:
+      kind: StatefulSet
+    patch: |-
+      - op: add
+        path: /spec/volumeClaimTemplates/0/spec/storageClassName
+        value: yc-network-ssd
+  - target:
+      kind: ConfigMap
+      name: sangel-app
+    patch: |-
+      - op: add
+        path: /data/BEHIND_NGINX
+        value: "true"

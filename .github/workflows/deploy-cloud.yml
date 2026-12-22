@@ -14,12 +14,11 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  YC_REGISTRY: cr.yandex/${{ vars.YC_REGISTRY_ID }}
-  YC_CLUSTER_ID: ${{ vars.YC_CLUSTER_ID }}
+  YC_REGISTRY: cr.yandex/crpqlkloj39i4e9u8hg6
+  YC_K8S_ENDPOINT: https://84.201.131.236
   YC_OIDC_AUDIENCE: https://github.com/moskaletsd
-  YC_CI_SERVICE_ACCOUNT_ID: ${{ vars.YC_CI_SERVICE_ACCOUNT_ID }}
-  YC_ALB_IP: ${{ vars.YC_ALB_IP }}
-  YC_ALB_HOST: ${{ vars.YC_ALB_HOST || 'sangel.example.test' }}
+  YC_CI_SERVICE_ACCOUNT_ID: ajepom9m5j4v070kgi02
+  API_ORIGIN: https://api.danmos.ru
 
 jobs:
   check:
@@ -51,13 +50,13 @@ jobs:
         run: |
           bash -n scripts/deploy-k8s.sh
           bash -n scripts/github-yandex-token.sh
-          for overlay in local/data local/jobs local/apps yandex/broker yandex/jobs yandex/apps yandex/verify; do
+          for overlay in local/data local/jobs local/apps yandex/broker yandex/jobs yandex/apps yandex/verify yandex-demo/data yandex-demo/jobs yandex-demo/apps; do
             kubectl kustomize "deploy/k8s/$overlay" > /dev/null
             printf 'Rendered %s\n' "$overlay"
           done
           if [[ "$GITHUB_REF" == refs/heads/cloud-deploy && "$GITHUB_EVENT_NAME" != pull_request ]]; then
             : "${YC_CI_SERVICE_ACCOUNT_ID:?Configure YC_CI_SERVICE_ACCOUNT_ID}"
-            : "${YC_CLUSTER_ID:?Configure YC_CLUSTER_ID}"
+            : "${YC_K8S_ENDPOINT:?Configure YC_K8S_ENDPOINT}"
             [[ "$YC_REGISTRY" =~ ^cr\.yandex/[a-z0-9]+$ ]] || { echo "Configure YC_REGISTRY_ID"; exit 1; }
           fi
 
@@ -115,17 +114,11 @@ jobs:
         run: |
           umask 077
           kubeconfig="$RUNNER_TEMP/sangel-kubeconfig"
-          curl --fail-with-body --silent --show-error --max-time 30 --retry 3 \
-            --header "Authorization: Bearer $YC_IAM_TOKEN" \
-            "https://mks.api.cloud.yandex.net/managed-kubernetes/v1/clusters/$YC_CLUSTER_ID" |
-            jq -e '
-              .master as $master
-              | ($master.endpoints.externalV4Endpoint | strings | select(startswith("https://"))) as $endpoint
-              | ($master.masterAuth.clusterCaCertificate | strings | select(length > 0)) as $ca
-              | {
+          jq -n --arg ca "$(base64 -w0 deploy/k8s/yandex-demo/cluster-ca.crt)" '
+              {
                   apiVersion: "v1",
                   kind: "Config",
-                  clusters: [{name: "sangel", cluster: {server: $endpoint, "certificate-authority-data": ($ca | @base64)}}],
+                  clusters: [{name: "sangel", cluster: {server: env.YC_K8S_ENDPOINT, "certificate-authority-data": $ca}}],
                   users: [{name: "github", user: {token: env.YC_IAM_TOKEN}}],
                   contexts: [{name: "sangel", context: {cluster: "sangel", user: "github", namespace: "sangel"}}],
                   "current-context": "sangel"
@@ -135,16 +128,14 @@ jobs:
       - name: Prepare schemas, deploy all services, verify SHA and test the API
         shell: bash
         run: |
-          bash scripts/deploy-k8s.sh yandex sangel "$YC_REGISTRY" "$GITHUB_SHA" --existing-infra
+          bash scripts/deploy-k8s.sh yandex-demo sangel "$YC_REGISTRY" "$GITHUB_SHA" --existing-infra
       - name: Verify the deployed API through the public load balancer
-        if: env.YC_ALB_IP != ''
         shell: bash
         run: |
-          for path in /health /api/v1/categories; do
+          for path in /health /api/v1/categories /api-docs/; do
             code=$(curl --fail --silent --show-error --connect-timeout 5 --max-time 10 \
               --retry 5 --retry-all-errors --retry-delay 3 \
-              --resolve "$YC_ALB_HOST:80:$YC_ALB_IP" \
-              --output /dev/null --write-out '%{http_code}' "http://$YC_ALB_HOST$path")
+              --output /dev/null --write-out '%{http_code}' "$API_ORIGIN$path")
             echo "$code $path"
             [[ "$code" == 200 ]]
           done

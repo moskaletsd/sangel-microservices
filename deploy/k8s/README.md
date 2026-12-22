@@ -141,29 +141,45 @@ curl -fsS https://api.example.com/api/v1/categories
 
 Замените `api.example.com` своим доменом. Для отчёта сохраните вывод состояния подов, успешный запрос к API и вывод Kubernetes после удаления одной реплики на учебном стенде.
 
+## Демонстрационный стенд
+
+Профиль `yandex-demo` использует три узла Managed Kubernetes в разных зонах. На каждом узле размещается по реплике каждого сервиса. Данные трёх PostgreSQL и RabbitMQ хранятся на отдельных PVC. Пятый том нужен Caddy для сертификатов. Прокси и хранилища остаются в одном экземпляре.
+
+1. Подготовьте кластер с классом хранения `yc-network-ssd`. Разрешите мастеру создавать Network Load Balancer, узлу – читать образы из реестра. Для входящих запросов балансировщика нужны TCP 32080 и 32443, а также правила проверок состояния. Оставьте базы и брокер внутри сети кластера.
+2. Соберите пять образов по инструкции для Yandex с общим тегом Git. Укажите адрес реестра в `REGISTRY` (включая cr.yandex) и тег в `TAG`. Выберите контекст кластера. В новом namespace sangel один раз выполните блок создания секретов из раздела «Локальная проверка», заменив context на имя облачного контекста. Не меняйте секреты для существующих томов.
+3. Выполните команды из корня проекта. Профиль запускает StatefulSet, затем Job и Deployment. Сервис шлюза остаётся внутренним.
+
+```bash
+context=sangel-dz9
+./scripts/deploy-k8s.sh yandex-demo "$context" "$REGISTRY" "$TAG"
+kubectl --context "$context" apply -f deploy/k8s/yandex-demo/lb.yaml
+kubectl --context "$context" -n sangel get svc edge
+```
+
+4. Задайте запись A для api.danmos.ru по значению EXTERNAL-IP. При использовании другого домена измените Caddyfile в edge.yaml и адреса документации. После обновления DNS запустите HTTPS-прокси.
+
+```bash
+kubectl --context "$context" apply -f deploy/k8s/yandex-demo/edge.yaml
+kubectl --context "$context" -n sangel rollout status deployment/edge
+curl -fsS https://api.danmos.ru/health
+curl -fsS https://api.danmos.ru/api/v1/categories
+```
+
+После защиты удалите DNS-запись перед освобождением IP. Сохраните нужные данные и удалите сервис edge, дождитесь удаления балансировщика. Затем удалите выделенные ресурсы стенда и проверьте оставшиеся диски, образы, адреса и роли сервисных аккаунтов.
+
 ## Непрерывная доставка в Yandex Cloud
 
-[Cloud CI/CD](../../.github/workflows/deploy-cloud.yml) проверяет сборку TypeScript и манифесты на pull request в `main` или `cloud-deploy`. При пуше в `cloud-deploy` после проверок он публикует пять образов AMD64 с полным SHA коммита, запускает задачи подготовки схем и ждёт готовности всех Deployment. Затем [Job проверки API](yandex/verify/verify-api.yaml) запрашивает `/health` и `/api/v1/categories` через сервис API Gateway внутри кластера. Два запуска для `cloud-deploy` выполняются последовательно. Рабочий процесс `Deploy backend` для Timeweb запускается своей веткой `main`.
+[Cloud CI/CD](../../.github/workflows/deploy-cloud.yml) запускается при push в ветку `cloud-deploy`. Ветка `main` обслуживает VPS и GitHub Pages. Перед выпуском перенесите изменения из main в cloud-deploy и проверьте diff.
 
-Перед первым запуском подготовьте облачную инфраструктуру по инструкции выше. Пайплайн создаёт или обновляет объекты приложения в `sangel` и использует существующие базы, RabbitMQ, ConfigMap и секреты. Файл [ci-role.yaml](yandex/ci-role.yaml) описывает необходимые Kubernetes-разрешения. Он не предоставляет прямой доступ к чтению Secrets или изменениям в других пространствах имён.
+1. GitHub Actions собирает TypeScript и проверяет манифесты через Kustomize.
+2. Пять параллельных заданий публикуют образы linux/amd64 с полным SHA коммита.
+3. В существующем namespace `sangel` запускаются три Job подготовки схем. Затем обновляются пять Deployment профиля `yandex-demo`. Реплики каждой версии распределяются по трём зонам. Сервисы, базы, RabbitMQ, Caddy и диски остаются на месте.
+4. После rollout пайплайн сверяет образы с SHA, запускает проверку API внутри кластера и запрашивает по HTTPS пути `/health`, `/api/v1/categories` и `/api-docs/`. Для повторного запуска используйте Actions → Cloud CI/CD → Re-run all jobs.
 
-1. Создайте сервисный аккаунт в каталоге кластера. Назначьте ему `container-registry.images.pusher` на реестр `sangel` и `k8s.viewer` на кластер `sangel-k8s`.
-2. Создайте федерацию рабочих нагрузок GitHub Actions с issuer `https://token.actions.githubusercontent.com`, JWKS `https://token.actions.githubusercontent.com/.well-known/jwks` и audience `https://github.com/moskaletsd`. Свяжите её с сервисным аккаунтом для subject `repo:moskaletsd@67930651/sangel-microservices@1486826804:ref:refs/heads/cloud-deploy`. GitHub добавляет неизменяемые ID владельца и репозитория в субъект этого проекта. Пайплайн обменивает OIDC-токен на временный IAM-токен. [Формат субъекта GitHub](https://docs.github.com/en/actions/reference/security/oidc) и [интеграция с Yandex Cloud](https://yandex.cloud/en/docs/iam/tutorials/wlif-github-integration)
-3. Из корня репозитория в терминале с административным доступом к целевому кластеру, например Yandex Cloud Shell, выполните команды ниже. Подставьте ID созданного сервисного аккаунта.
+### Подключение нового стенда
 
-   ```bash
-   account_id='<ID сервисного аккаунта>'
-   kubectl apply -f deploy/k8s/yandex/ci-role.yaml
-   kubectl -n sangel create rolebinding sangel-cloud-deploy \
-     --role sangel-cloud-deploy --user "$account_id" \
-     --dry-run=client -o yaml | kubectl apply -f -
-   ```
+В блоке env workflow задайте реестр, HTTPS-адрес мастера, ID аккаунта CI и домен. В [cluster-ca.crt](yandex-demo/cluster-ca.crt) сохраните публичный сертификат CA мастера. Для GitHub Actions нужен доступ к TCP 443 мастера. При удалении стенда удалите отдельную группу sangel-ci-master и федерацию вместе с аккаунтом CI.
 
-4. В GitHub откройте **Settings → Secrets and variables → Actions → Variables**. Задайте `YC_CI_SERVICE_ACCOUNT_ID` (ID сервисного аккаунта), `YC_REGISTRY_ID` (ID реестра без `cr.yandex/`) и `YC_CLUSTER_ID` (ID кластера). После пересоздания стенда обновите все три значения. Если обязательная настройка отсутствует, проверка конфигурации для ветки доставки завершится ошибкой.
-5. Отправьте проверенный коммит в `cloud-deploy` и откройте **Actions → Cloud CI/CD**. В последнем задании проверьте SHA пяти образов и два ответа с кодом `200`. Для повторного запуска используйте **Re-run all jobs**.
+Федерация GitHub использует issuer `https://token.actions.githubusercontent.com`, audience `https://github.com/moskaletsd` и точный subject `repo:moskaletsd@67930651/sangel-microservices@1486826804:ref:refs/heads/cloud-deploy`. Назначьте аккаунту роль `container-registry.images.pusher` на целевой реестр. Для входа используются краткосрочные токены. Обновите ID в RoleBinding и примените [права CI](yandex-demo/ci-role.yaml) из административного контекста. Доступ на создание Job и изменение Deployment даёт возможность запускать код с доступом к данным приложения. Разрешайте push только доверенным участникам.
 
-Для дополнительной проверки через публичный ALB из ЛР7 задайте IPv4 в `YC_ALB_IP` и имя хоста Ingress в `YC_ALB_HOST` (по умолчанию `sangel.example.test`). Если задан IP, оба внешних HTTP-запроса также должны вернуть код `200`.
-
-При временном сетевом сбое Kubernetes API скрипт повторяет операции. При повторном запросе на создание Job имена задач остаются теми же. Если API сообщил о существующих задачах, скрипт проверяет наличие всех трёх перед ожиданием результата.
-
-Для отката приложения в Cloud Shell найдите нужную ревизию каждого Deployment через `kubectl -n sangel rollout history deployment/<сервис>`. Примените её командой `kubectl -n sangel rollout undo deployment/<сервис> --to-revision=<ревизия>` и дождитесь `kubectl -n sangel rollout status deployment/<сервис> --timeout=240s`. Откат Deployment меняет версию контейнера. Если релиз менял схему PostgreSQL, сначала проверьте её совместимость с выбранной версией приложения.
+Для отката выпустите исправленный коммит или верните предыдущую ревизию командой `kubectl -n sangel rollout undo deployment/<сервис>`. Проверьте совместимость схемы базы перед откатом.

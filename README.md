@@ -242,3 +242,19 @@ sudo ./scripts/compose-monitoring.sh up -d --no-deps grafana
 ```
 
 В Grafana откройте **Alerting → Notification configuration → Contact points**. Карточка **Sangel Health Email** показывает состояние доставки. Чтобы сразу проверить SMTP, откройте **New contact point**, выберите **Email**, введите адрес получателя и нажмите **Test → Send test notification**. После проверки форму можно закрыть. Состояние правила видно в **Alerting → Alert rules → Sangel → Sangel healthcheck failed**.
+
+## Документация
+
+[Сайт MkDocs](https://moskaletsd.github.io/sangel-microservices/) · [Swagger в Yandex Cloud](https://api.danmos.ru/api-docs/) · [Коллекция и окружения Postman](docs/postman/)
+
+В виртуальном окружении Python 3.12 из корня проекта выполните команды ниже. После изменений контракта обновите экспорты и добавьте их в тот же коммит.
+
+```bash
+pip install -r requirements-docs.txt
+python scripts/build-postman.py
+npx --yes @redocly/cli@2 lint api-gateway/openapi.yaml
+mkdocs build --strict
+mkdocs serve
+```
+
+Сайт откроется на http://127.0.0.1:8000. При изменении документации в main GitHub Actions проверяет контракт, актуальность коллекции и сборку сайта перед публикацией.

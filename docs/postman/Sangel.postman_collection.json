@@ -1,0 +1,2319 @@
+{
+  "info": {
+    "name": "Sangel Marketplace API",
+    "description": "API маркетплейса охранных услуг. Для Yandex Cloud выберите Sangel cloud. Начните со списка категорий. Используйте учётные данные только локально или через HTTPS.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{accessToken}}",
+        "type": "string"
+      }
+    ]
+  },
+  "item": [
+    {
+      "name": "Cloud · Проверка API без учётных данных",
+      "description": "Выберите Sangel cloud и запустите папку целиком. Запросы не изменяют данные.",
+      "item": [
+        {
+          "name": "GET /categories · 200",
+          "request": {
+            "method": "GET",
+            "description": "Проверка без токена. Ожидается HTTP 200.",
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Пустой каталог",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Список категорий. Публичный запрос.",
+                "url": {
+                  "raw": "{{baseUrl}}/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "categories"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": []\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 200\", () => pm.response.to.have.status(200));",
+                  "pm.test(\"Структура ответа\", () => { pm.expect(pm.response.json().data).to.be.an(\"array\"); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "GET /profile · 401",
+          "request": {
+            "method": "GET",
+            "description": "Проверка без токена. Ожидается HTTP 401.",
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "401 · Без токена",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Получить профиль. Требуется JWT.",
+                "url": {
+                  "raw": "{{baseUrl}}/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "profile"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": 401,\n    \"message\": \"No token provided\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"HTTP 401\", () => pm.response.to.have.status(401));",
+                  "pm.test(\"Структура ответа\", () => { pm.expect(pm.response.json().error.code).to.eql(401); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "E2E · Вход и просмотр каталога",
+      "description": "Задайте email и password тестового пользователя локально. Запустите папку по порядку.",
+      "item": [
+        {
+          "name": "Вход",
+          "request": {
+            "method": "POST",
+            "description": "Вход. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Вход выполнен\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const tokens = pm.response.json().data.tokens || pm.response.json().data;",
+                  "  pm.environment.set(\"accessToken\", tokens.access_token);",
+                  "  pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Получить профиль",
+          "request": {
+            "method": "GET",
+            "description": "Получить профиль. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": [
+            {
+              "name": "401 · Без токена",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Получить профиль. Требуется JWT.",
+                "url": {
+                  "raw": "{{baseUrl}}/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "profile"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": 401,\n    \"message\": \"No token provided\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Список категорий",
+          "request": {
+            "method": "GET",
+            "description": "Список категорий. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Пустой каталог",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Список категорий. Публичный запрос.",
+                "url": {
+                  "raw": "{{baseUrl}}/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "categories"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": []\n}"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "user-service",
+      "description": "Вход, JWT и профиль пользователя.",
+      "item": [
+        {
+          "name": "Вход",
+          "request": {
+            "method": "POST",
+            "description": "Вход. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/login",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Вход выполнен\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const tokens = pm.response.json().data.tokens || pm.response.json().data;",
+                  "  pm.environment.set(\"accessToken\", tokens.access_token);",
+                  "  pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Выход",
+          "request": {
+            "method": "POST",
+            "description": "Выход. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/logout",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "logout"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Текущий пользователь",
+          "request": {
+            "method": "GET",
+            "description": "Текущий пользователь. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/me",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "me"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": [
+            {
+              "name": "401 · Без токена",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Текущий пользователь. Требуется JWT.",
+                "url": {
+                  "raw": "{{baseUrl}}/auth/me",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "auth",
+                    "me"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": 401,\n    \"message\": \"No token provided\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Обновить токены",
+          "request": {
+            "method": "POST",
+            "description": "Обновить токены. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/refresh",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "refresh"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"refresh_token\": \"{{refreshToken}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Вход выполнен\", () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const tokens = pm.response.json().data.tokens || pm.response.json().data;",
+                  "  pm.environment.set(\"accessToken\", tokens.access_token);",
+                  "  pm.environment.set(\"refreshToken\", tokens.refresh_token);",
+                  "}"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Регистрация",
+          "request": {
+            "method": "POST",
+            "description": "Регистрация. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/auth/register",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "auth",
+                "register"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "auth": {
+              "type": "noauth"
+            },
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"{{email}}\",\n  \"password\": \"{{password}}\",\n  \"first_name\": \"Анна\",\n  \"last_name\": \"Иванова\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить профиль",
+          "request": {
+            "method": "PUT",
+            "description": "Обновить профиль. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"first_name\": \"Пример\",\n  \"last_name\": \"Пример\",\n  \"middle_name\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Получить профиль",
+          "request": {
+            "method": "GET",
+            "description": "Получить профиль. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/profile",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": [
+            {
+              "name": "401 · Без токена",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Получить профиль. Требуется JWT.",
+                "url": {
+                  "raw": "{{baseUrl}}/profile",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "profile"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "Unauthorized",
+              "code": 401,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"error\": {\n    \"code\": 401,\n    \"message\": \"No token provided\"\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Сменить пароль",
+          "request": {
+            "method": "PUT",
+            "description": "Сменить пароль. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/profile/password",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "profile",
+                "password"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"old_password\": \"Пример\",\n  \"new_password\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "company-service",
+      "description": "Компании, категории, скидки и услуги.",
+      "item": [
+        {
+          "name": "Список компаний",
+          "request": {
+            "method": "GET",
+            "description": "Список компаний. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Пустой каталог",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Список компаний. Публичный запрос.",
+                "url": {
+                  "raw": "{{baseUrl}}/companies",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "companies"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "search",
+                      "value": "Пример",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "sort_by",
+                      "value": "created_at",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "sort_order",
+                      "value": "asc",
+                      "disabled": true,
+                      "description": ""
+                    }
+                  ]
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"data\": [],\n    \"pagination\": {\n      \"total\": 0,\n      \"page\": 1,\n      \"page_size\": 20,\n      \"total_pages\": 0\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать компанию",
+          "request": {
+            "method": "POST",
+            "description": "Создать компанию. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Охрана Плюс\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Детали компании",
+          "request": {
+            "method": "GET",
+            "description": "Детали компании. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить компанию",
+          "request": {
+            "method": "PUT",
+            "description": "Обновить компанию. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Пример\",\n  \"description\": \"Пример\",\n  \"logo_url\": \"Пример\",\n  \"website\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить компанию",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить компанию. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Услуги компании",
+          "request": {
+            "method": "GET",
+            "description": "Услуги компании. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "services"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "category_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать услугу",
+          "request": {
+            "method": "POST",
+            "description": "Создать услугу. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "services"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Охрана объекта\",\n  \"price\": 1500\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Моя компания",
+          "request": {
+            "method": "GET",
+            "description": "Моя компания. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/me/company",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "company"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Каталог услуг",
+          "request": {
+            "method": "GET",
+            "description": "Каталог услуг. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/services",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "company_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "category_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "price_min",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "price_max",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "with_discount",
+                  "value": "True",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Пустой каталог",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Каталог услуг. Публичный запрос.",
+                "url": {
+                  "raw": "{{baseUrl}}/services",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "services"
+                  ],
+                  "query": [
+                    {
+                      "key": "page",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "page_size",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "search",
+                      "value": "Пример",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "company_id",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "category_id",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "price_min",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "price_max",
+                      "value": "1",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "with_discount",
+                      "value": "True",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "sort_by",
+                      "value": "created_at",
+                      "disabled": true,
+                      "description": ""
+                    },
+                    {
+                      "key": "sort_order",
+                      "value": "asc",
+                      "disabled": true,
+                      "description": ""
+                    }
+                  ]
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"data\": [],\n    \"pagination\": {\n      \"total\": 0,\n      \"page\": 1,\n      \"page_size\": 20,\n      \"total_pages\": 0\n    }\n  }\n}"
+            }
+          ]
+        },
+        {
+          "name": "Детали услуги",
+          "request": {
+            "method": "GET",
+            "description": "Детали услуги. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить услугу",
+          "request": {
+            "method": "PUT",
+            "description": "Обновить услугу. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Пример\",\n  \"description\": \"Пример\",\n  \"price\": 1,\n  \"is_published\": true,\n  \"category_ids\": [\n    1\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить услугу",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить услугу. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Получить скидку",
+          "request": {
+            "method": "GET",
+            "description": "Получить скидку. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "discount"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать скидку",
+          "request": {
+            "method": "POST",
+            "description": "Создать скидку. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "discount"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 1,\n  \"start_at\": \"Пример\",\n  \"end_at\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Обновить скидку",
+          "request": {
+            "method": "PUT",
+            "description": "Обновить скидку. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "discount"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"percentage\": 1,\n  \"start_at\": \"Пример\",\n  \"end_at\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить скидку",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить скидку. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/discount",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "discount"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Список категорий",
+          "request": {
+            "method": "GET",
+            "description": "Список категорий. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 · Пустой каталог",
+              "originalRequest": {
+                "method": "GET",
+                "description": "Список категорий. Публичный запрос.",
+                "url": {
+                  "raw": "{{baseUrl}}/categories",
+                  "host": [
+                    "{{baseUrl}}"
+                  ],
+                  "path": [
+                    "categories"
+                  ],
+                  "query": []
+                },
+                "header": [],
+                "auth": {
+                  "type": "noauth"
+                }
+              },
+              "status": "OK",
+              "code": 200,
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": []\n}"
+            }
+          ]
+        },
+        {
+          "name": "Создать категорию",
+          "request": {
+            "method": "POST",
+            "description": "Создать категорию. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/categories",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Пример\",\n  \"is_published\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Все категории, включая скрытые",
+          "request": {
+            "method": "GET",
+            "description": "Все категории, включая скрытые. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/categories/all",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "all"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить категорию",
+          "request": {
+            "method": "PUT",
+            "description": "Изменить категорию. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Пример\",\n  \"is_published\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить категорию",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить категорию. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/categories/{{id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "categories",
+                "{{id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "order-service",
+      "description": "Заявки, отзывы и избранное.",
+      "item": [
+        {
+          "name": "Заявки компании",
+          "request": {
+            "method": "GET",
+            "description": "Заявки компании. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Отзывы о компании",
+          "request": {
+            "method": "GET",
+            "description": "Отзывы о компании. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/companies/{{company_id}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "companies",
+                "{{company_id}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Создать заявку",
+          "request": {
+            "method": "POST",
+            "description": "Создать заявку. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "requests"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Отзывы об услуге",
+          "request": {
+            "method": "GET",
+            "description": "Отзывы об услуге. Публичный запрос.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": [],
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Оставить отзыв",
+          "request": {
+            "method": "POST",
+            "description": "Оставить отзыв. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/services/{{service_id}}/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "services",
+                "{{service_id}}",
+                "reviews"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"rating\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Мои заявки",
+          "request": {
+            "method": "GET",
+            "description": "Мои заявки. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/me/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Детали заявки",
+          "request": {
+            "method": "GET",
+            "description": "Детали заявки. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{request_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{request_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Отменить заявку",
+          "request": {
+            "method": "PUT",
+            "description": "Отменить заявку. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{request_id}}/cancel",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{request_id}}",
+                "cancel"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Изменить статус",
+          "request": {
+            "method": "PUT",
+            "description": "Изменить статус. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/requests/{{request_id}}/status",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "requests",
+                "{{request_id}}",
+                "status"
+              ],
+              "query": []
+            },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"ACCEPTED\",\n  \"reply\": \"Пример\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": []
+        },
+        {
+          "name": "Мои отзывы",
+          "request": {
+            "method": "GET",
+            "description": "Мои отзывы. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/me/reviews",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "reviews"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить отзыв",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить отзыв. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/reviews/{{review_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "reviews",
+                "{{review_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Добавить в избранное",
+          "request": {
+            "method": "POST",
+            "description": "Добавить в избранное. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{service_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "{{service_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить из избранного",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить из избранного. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/favorites/{{service_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "favorites",
+                "{{service_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Моё избранное",
+          "request": {
+            "method": "GET",
+            "description": "Моё избранное. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/me/favorites",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "me",
+                "favorites"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        }
+      ]
+    },
+    {
+      "name": "analytics-service",
+      "description": "Отчёты и административные операции.",
+      "item": [
+        {
+          "name": "Список компаний",
+          "request": {
+            "method": "GET",
+            "description": "Список компаний. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/companies",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "companies"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Отчёт по компании",
+          "request": {
+            "method": "GET",
+            "description": "Отчёт по компании. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/companies/{{company_id}}/report",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "companies",
+                "{{company_id}}",
+                "report"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "to",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Отчёт по активности",
+          "request": {
+            "method": "GET",
+            "description": "Отчёт по активности. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/reports/activity",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "reports",
+                "activity"
+              ],
+              "query": [
+                {
+                  "key": "period",
+                  "value": "day",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "from",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "to",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Все заявки",
+          "request": {
+            "method": "GET",
+            "description": "Все заявки. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/requests",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "requests"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "status",
+                  "value": "PENDING",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "company_id",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Список пользователей",
+          "request": {
+            "method": "GET",
+            "description": "Список пользователей. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/users",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "page_size",
+                  "value": "1",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "search",
+                  "value": "Пример",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "role",
+                  "value": "ADMIN",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_by",
+                  "value": "created_at",
+                  "disabled": true,
+                  "description": ""
+                },
+                {
+                  "key": "sort_order",
+                  "value": "asc",
+                  "disabled": true,
+                  "description": ""
+                }
+              ]
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Детали пользователя",
+          "request": {
+            "method": "GET",
+            "description": "Детали пользователя. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{user_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        },
+        {
+          "name": "Удалить пользователя",
+          "request": {
+            "method": "DELETE",
+            "description": "Удалить пользователя. Требуется JWT.",
+            "url": {
+              "raw": "{{baseUrl}}/admin/users/{{user_id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "admin",
+                "users",
+                "{{user_id}}"
+              ],
+              "query": []
+            },
+            "header": []
+          },
+          "response": []
+        }
+      ]
+    }
+  ]
+}
